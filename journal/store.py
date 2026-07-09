@@ -51,11 +51,16 @@ CREATE TABLE IF NOT EXISTS trade_events (
 """
 
 
-def connect(db_path: str = DB_PATH) -> sqlite3.Connection:
+def connect(db_path: str = DB_PATH, check_same_thread: bool = True) -> sqlite3.Connection:
     """
     Open (creating if needed) the journal database and ensure its schema
     exists. `db_path=":memory:"` gives an in-memory database, useful for
     tests that shouldn't touch disk.
+
+    `check_same_thread=False` is for the FastAPI server only, whose
+    threadpool may open a connection on one thread and use it on another
+    within the same request -- each connection is still used strictly
+    sequentially. The CLI keeps the safe default.
 
     Returns a connection with row_factory set to sqlite3.Row, so query
     results can be turned into plain dicts with dict(row).
@@ -63,7 +68,7 @@ def connect(db_path: str = DB_PATH) -> sqlite3.Connection:
     if db_path != ":memory:":
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute(SCHEMA)
     conn.execute(TRADE_EVENTS_SCHEMA)

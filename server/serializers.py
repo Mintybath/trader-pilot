@@ -95,3 +95,140 @@ def serialize_candles(df, sessions: int) -> list[dict]:
             candle[col] = float(row[col])
         rows.append(candle)
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Extended serialization: analysis/engine.py's AnalysisResult -> JSON.
+# Same rule as above: pure formatting, no decisions.
+# ---------------------------------------------------------------------------
+
+# The indicator matrix shown in the UI: column -> display label.
+MATRIX_COLUMNS = {
+    "rsi": "RSI",
+    "macd_line": "MACD line",
+    "signal_line": "MACD signal",
+    "vwap": "VWAP",
+    "sma": "SMA20",
+    "ema_fast": "EMA20",
+    "ema_slow": "EMA50",
+    "atr": "ATR",
+    "adx": "ADX",
+    "plus_di": "+DI",
+    "minus_di": "-DI",
+    "obv": "OBV",
+    "cci": "CCI",
+    "mfi": "MFI",
+    "stoch_rsi_k": "StochRSI %K",
+    "stoch_rsi_d": "StochRSI %D",
+    "bb_upper": "Bollinger upper",
+    "bb_mid": "Bollinger mid",
+    "bb_lower": "Bollinger lower",
+    "bb_pct_b": "Bollinger %B",
+    "kc_upper": "Keltner upper",
+    "kc_lower": "Keltner lower",
+    "dc_upper": "Donchian upper",
+    "dc_lower": "Donchian lower",
+    "tenkan": "Ichimoku tenkan",
+    "kijun": "Ichimoku kijun",
+    "senkou_a": "Cloud A",
+    "senkou_b": "Cloud B",
+    "supertrend": "Supertrend",
+    "st_direction": "Supertrend dir",
+    "psar": "PSAR",
+    "vol_ratio": "Volume ratio",
+    "atr_pct": "ATR %",
+    "returns_vol": "Returns vol",
+}
+
+
+def _clean(value):
+    """Recursively make analysis dicts JSON-safe (numpy scalars -> python,
+    NaN -> None)."""
+    import math
+
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clean(v) for v in value]
+    if hasattr(value, "item"):  # numpy scalar
+        value = value.item()
+    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
+        return None
+    return value
+
+
+def serialize_evidence(e) -> dict:
+    return {
+        "id": e.id,
+        "family": e.family,
+        "direction": "bullish" if e.direction > 0 else "bearish" if e.direction < 0 else "neutral",
+        "weight": e.weight,
+        "sentence": e.sentence,
+        "value": safe_float(e.value),
+    }
+
+
+def indicator_matrix(df) -> dict:
+    """Last-candle value for every known indicator column (None while a
+    slow indicator is still warming up)."""
+    import pandas as pd
+
+    last = df.iloc[-1]
+    out = {}
+    for col, label in MATRIX_COLUMNS.items():
+        if col in df.columns:
+            v = last[col]
+            out[col] = {"label": label, "value": float(v) if pd.notna(v) else None}
+    return out
+
+
+def serialize_analysis(result) -> dict:
+    """analysis/engine.py's AnalysisResult -> the /api/v1/analysis payload."""
+    if result.error:
+        return {"ticker": result.ticker, "error": result.error}
+
+    snap = result.snapshot
+    conf = result.confluence
+    return _clean(
+        {
+            "ticker": result.ticker,
+            "error": None,
+            "interval": result.interval,
+            "candle_ts": result.candle_ts,
+            "current_price": safe_float(snap.current_price),
+            "trend": snap.trend,
+            "levels": serialize_levels(snap.levels),
+            "rule_result": serialize_rule_result(snap.rule_result),
+            "explanation": snap.explanation,
+            "verdict": conf.verdict,
+            "confidence": conf.confidence,
+            "confidence_band": conf.confidence_band,
+            "confidence_note": "Confidence measures evidence agreement, not probability of profit.",
+            "scores": {
+                "bull": conf.bull_score,
+                "bear": conf.bear_score,
+                "families": conf.family_scores,
+            },
+            "no_trade_reason": conf.no_trade_reason,
+            "evidence": [serialize_evidence(e) for e in conf.evidence],
+            "narrative": result.narrative,
+            "stops": result.stops,
+            "targets": result.targets,
+            "holding_time": result.holding_time,
+            "invalidations": result.invalidation_list,
+            "position": result.position,
+            "management": result.management,
+            "indicators": indicator_matrix(result.enriched_df),
+            "session_facts": result.facts,
+            "structure": result.structure,
+            "candlestick_patterns": result.candle_hits,
+            "chart_patterns": result.pattern_hits,
+            "journal": {
+                "already_logged": snap.already_logged,
+                "newly_logged": snap.newly_logged,
+                "stop_target": snap.stop_target,
+                "closed_trades": snap.closed_trades,
+                "trade_actions": snap.trade_actions,
+            },
+        }
+    )

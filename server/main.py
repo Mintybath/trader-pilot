@@ -29,9 +29,13 @@ from server.serializers import (
 )
 from signals.explain import GlossaryTracker
 
+from server import errors
+from server.routers import ALL as V1_ROUTERS
+
 FRONTEND_DIST = Path(__file__).parent.parent / "dashboard" / "frontend" / "dist"
 
 app = FastAPI(title="TraderPilot AI", docs_url=None, redoc_url=None, openapi_url=None)
+errors.register(app)
 
 
 @app.middleware("http")
@@ -115,6 +119,15 @@ def api_journal_open(conn: sqlite3.Connection = Depends(get_db)):
 def api_journal_history(conn: sqlite3.Connection = Depends(get_db)):
     closed = [t for t in get_all_trades(conn) if t["status"] != "OPEN"]
     return [{**t, "r_multiple": compute_r_multiple(t)} for t in closed]
+
+
+# ---------------------------------------------------------------------------
+# /api/v1 -- the TraderPilot AI surface (server/routers/*). Registered
+# BEFORE the SPA catch-all below, which would otherwise swallow them.
+# ---------------------------------------------------------------------------
+
+for router in V1_ROUTERS:
+    app.include_router(router)
 
 
 # ---------------------------------------------------------------------------
