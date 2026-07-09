@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "dashboard-api",
+      "name": "traderpilot",
       "runtimeExecutable": ".venv/bin/python3",
-      "runtimeArgs": ["-m", "dashboard.app"],
+      "runtimeArgs": ["-m", "server.main"],
       "port": 5057
     },
     {
