@@ -169,3 +169,42 @@ PSAR_MAX_STEP = 0.2  # acceleration cap
 VOLATILITY_PERIOD = 20  # window for realized-volatility gauges
 
 VOLUME_PROFILE_BINS = 24  # price bins for the candle-approximated profile
+
+# --- Market structure, smart-money concepts, and patterns (structure_ext/,
+# patterns/) ----------------------------------------------------------------
+
+# Two levels count as "equal" (equal highs/lows, double tops/bottoms,
+# pattern symmetry) when they're within this fraction of price of each
+# other. 0.002 = 0.2%.
+STRUCT_EQ_TOLERANCE_PCT = 0.002
+
+# An "impulse" (the strong move that validates an order block or flag pole)
+# must cover at least this many ATRs within OB_IMPULSE_CANDLES candles.
+OB_IMPULSE_ATR_MULT = 1.5
+OB_IMPULSE_CANDLES = 3
+
+# How many recent candles candlestick-pattern detection reports on. Older
+# hits exist in the data but aren't actionable context for "now".
+CANDLE_PATTERN_LOOKBACK = 10
+
+# A candle body smaller than this fraction of its full range is a "doji"
+# (indecision); a body larger than CANDLE_STRONG_BODY_PCT is a "strong"
+# candle for engulfing/soldier-style patterns.
+CANDLE_DOJI_BODY_PCT = 0.10
+CANDLE_STRONG_BODY_PCT = 0.60
+
+# Chart-pattern geometry: a fitted swing-line is "flat" when its slope over
+# the pattern's span moves price less than this fraction; two lines
+# "converge" when their slopes differ by more than it.
+PATTERN_FLAT_SLOPE_PCT = 0.001
+
+# Maximum number of swing points a chart pattern may span -- keeps
+# detections recent and intraday-relevant instead of stitching together
+# structures from weeks ago.
+PATTERN_MAX_SWINGS = 12
+
+# A chart pattern's vertical extent (top-to-neckline, channel height, cup
+# depth) must be at least this fraction of price to be reported -- filters
+# out "patterns" drawn on micro-noise that merely fell inside the equality
+# tolerance. 0.004 = 0.4%.
+PATTERN_MIN_DEPTH_PCT = 0.004
