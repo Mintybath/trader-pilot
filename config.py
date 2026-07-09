@@ -208,3 +208,30 @@ PATTERN_MAX_SWINGS = 12
 # out "patterns" drawn on micro-noise that merely fell inside the equality
 # tolerance. 0.004 = 0.4%.
 PATTERN_MIN_DEPTH_PCT = 0.004
+
+# --- Risk management defaults (risk/) --------------------------------------
+# Fallbacks only: the dashboard's Settings page stores per-user overrides in
+# the local settings table (userdata/store.py). The CLI reads none of these.
+
+DEFAULT_CAPITAL = 100_000.0  # paper capital the calculators size against
+DEFAULT_RISK_PCT_PER_TRADE = 0.01  # risk 1% of capital per trade
+DEFAULT_MAX_DAILY_LOSS_PCT = 0.03  # stop trading after losing 3% in a day
+DEFAULT_MAX_OPEN_TRADES = 3
+
+ATR_STOP_MULT = 1.5  # ATR-based stop distance, in ATRs
+TRAIL_ATR_MULT = 2.0  # trailing-stop distance, in ATRs
+MIN_STOP_ATR_FRACTION = 0.5  # a stop nearer than half an ATR is inside noise
+
+# --- Confluence engine (analysis/confluence.py) ----------------------------
+
+# Per-family score cap: six correlated momentum oscillators all nodding
+# along must not fake six independent confirmations.
+CONFLUENCE_FAMILY_CAP = 2.0
+
+# Confidence bands (evidence agreement, NOT probability of profit):
+CONFIDENCE_HIGH = 70  # >= this % agreement -> "high"
+CONFIDENCE_MODERATE = 55  # >= this -> "moderate", else "low"
+
+# WAIT vs NO TRADE: with ADX below ADX_CHOP_THRESHOLD *and* relative volume
+# below this, conditions for a trade can't develop -- stand aside entirely.
+NO_TRADE_RVOL = 0.8
