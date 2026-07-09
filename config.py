@@ -1,0 +1,125 @@
+"""
+Central configuration for Trader Pilot.
+
+This is the one file you should need to edit to change what the tool watches
+or how strict its rules are. Every other module imports its settings from
+here rather than hard-coding numbers, so if you want to experiment (e.g.
+"what if I required volume > 1.5x average instead of 1.2x?") this is where
+you do it.
+"""
+
+# --- What to watch ---------------------------------------------------------
+
+# NIFTY 50 index, Yahoo Finance ticker. Included in every report as a market
+# backdrop (individual stocks tend to follow the index intraday).
+INDEX_TICKER = "^NSEI"
+
+# NSE stocks to generate signals for. Format is SYMBOL.NS (the ".NS" suffix
+# tells yfinance/Yahoo this trades on the National Stock Exchange of India).
+# Add/remove tickers freely -- these are just liquid large-caps to start with.
+WATCHLIST = [
+    "RELIANCE.NS",
+    "TCS.NS",
+    "HDFCBANK.NS",
+    "INFY.NS",
+    "ICICIBANK.NS",
+]
+
+# --- Data pull ---------------------------------------------------------
+
+# Candle size. yfinance limits how far back it will give you intraday data:
+# intervals under 1 hour (like this one) are only available for the last
+# ~60 days. That's still plenty of candles to compute 14-20 period indicators
+# and find recent swing highs/lows.
+INTERVAL = "15m"
+
+# How far back to pull on each call. "60d" is the max yfinance allows for
+# a 15m interval -- pulling the max gives indicators (which need a warm-up
+# window, e.g. RSI needs 14+ prior candles) as much history as possible.
+PERIOD = "60d"
+
+# --- Indicator parameters ---------------------------------------------------
+
+RSI_PERIOD = 14  # standard RSI lookback (Wilder's original default)
+
+MACD_FAST = 12  # fast EMA span
+MACD_SLOW = 26  # slow EMA span
+MACD_SIGNAL = 9  # EMA span of the MACD line itself, used as the signal line
+
+SMA_PERIOD = 20  # simple moving average window
+
+VOLUME_AVG_PERIOD = 20  # rolling window for "average volume" comparisons
+VOLUME_SPIKE_MULTIPLIER = 1.2  # volume must exceed 1.2x its rolling average
+# to count as "rising/elevated volume" in the rule engine.
+
+# --- Market structure --------------------------------------------------
+
+# A candle counts as a swing high/low if it's the highest/lowest point among
+# itself and this many candles on *each* side. Higher = fewer, more
+# significant swings; lower = more, noisier swings.
+SWING_LOOKAROUND = 3
+
+# --- Signal rule thresholds --------------------------------------------
+
+# RSI crossing above this level (from at/below it) is treated as bullish
+# momentum turning on. 55 is above the "50 = neutral" midpoint but well
+# below the traditional "70 = overbought" line, so it flags a shift in
+# momentum before the move is exhausted.
+RSI_BULLISH_CROSS = 55
+
+# Mirror of the above for bearish momentum: RSI crossing below this level
+# (from at/above it). 45 sits below neutral, symmetric with 55.
+RSI_BEARISH_CROSS = 45
+
+# --- Paper trade stop/target placement ----------------------------------
+
+# Small buffer added beyond a support/resistance level when using it as a
+# stop, so the stop isn't sitting exactly on a price other traders are also
+# watching. Expressed as a fraction of price (0.001 = 0.1%).
+LEVEL_BUFFER_PCT = 0.001
+
+# If no support/resistance level is found within a reasonable distance of
+# entry (rare -- e.g. very early in a session with few swings formed yet),
+# fall back to a fixed percentage stop/target instead of leaving the trade
+# unprotected. The report always states explicitly when this fallback is
+# used, rather than silently substituting it.
+FALLBACK_STOP_PCT = 0.005  # 0.5% stop
+FALLBACK_TARGET_PCT = 0.01  # 1.0% target
+
+# --- In-trade management (journal/trade_manager.py) ---------------------
+
+# "R" (or "R-multiple") measures a trade's progress relative to what was
+# originally risked: if entry-to-stop distance was 5 and price has since
+# moved 5 in your favor, that's "1R" of progress. Once a trade has moved
+# this many R in its favor, the stop is moved to breakeven (entry price) --
+# past this point the trade can no longer turn into a loss, only a smaller
+# win or a scratch (breakeven exit).
+BREAKEVEN_TRIGGER_R = 1.0
+
+# Once price has covered this fraction of the distance from entry to the
+# ORIGINAL target, take partial profit ("scale out") on part of the
+# position rather than waiting for the full target and risking giving the
+# gain back. 0.5 = halfway to target.
+SCALE_OUT_TRIGGER_PCT_TO_TARGET = 0.5
+
+# Fraction of the (paper) position closed when a scale-out fires. 0.5 =
+# take half off, let the rest continue toward the original target.
+SCALE_OUT_POSITION_PCT = 0.5
+
+# --- Storage -------------------------------------------------------------
+
+DB_PATH = "storage/journal.db"
+
+# --- Dashboard (dashboard/app.py) ----------------------------------------
+
+# Local-only port for the dashboard's Flask backend. Chosen to avoid 5000
+# (macOS AirPlay Receiver commonly grabs it) and 3000/8080 (common
+# collisions with other local dev tooling).
+DASHBOARD_PORT = 5057
+
+# How long a cached ticker snapshot is served before the next request
+# triggers a fresh yfinance pull for that ticker (dashboard/cache.py). Well
+# under the 15-minute candle interval -- so price still visibly moves as
+# the current candle forms -- and far above "every second", so this never
+# hammers Yahoo's free endpoint just because a browser tab is open.
+DASHBOARD_REFRESH_SECONDS = 60

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dashboard-api",
+      "runtimeExecutable": ".venv/bin/python3",
+      "runtimeArgs": ["-m", "dashboard.app"],
+      "port": 5057
+    },
+    {
+      "name": "dashboard-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "dashboard/frontend"],
+      "port": 5173
+    }
+  ]
+}

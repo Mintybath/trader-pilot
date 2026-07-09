@@ -1,0 +1,475 @@
+/*
+ * Trader Pilot dashboard theme -- dark trading-terminal aesthetic, built
+ * dark-only by design intent (not a toggleable light/dark pair): a
+ * professional trading desk doesn't switch to a white background.
+ *
+ * Palette source: the dataviz skill's validated reference palette
+ * (status colors + categorical slot 1), applied consistently by MEANING
+ * everywhere they appear, never decoratively:
+ *   --good     BUY / bullish / target line / up-candle
+ *   --critical SELL / bearish / stop line / down-candle
+ *   --warning  WAIT / neutral signal
+ *   --ref-blue VWAP reference line (the one indicator the rules compare
+ *              price against directly, so it earns its own hue)
+ * Everything else (SMA, support/resistance, gridlines, axis text) stays in
+ * muted ink so it recedes and never competes with signal color.
+ */
+
+:root {
+  /* surfaces */
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-raised: #202020;
+  --border: #2c2c2a;
+  --border-strong: #383835;
+
+  /* ink */
+  --ink-primary: #ffffff;
+  --ink-secondary: #c3c2b7;
+  --ink-muted: #898781;
+
+  /* status (fixed meaning, never reused for anything else) */
+  --good: #0ca30c;
+  --good-bg: rgba(12, 163, 12, 0.14);
+  --warning: #fab219;
+  --warning-bg: rgba(250, 178, 25, 0.14);
+  --critical: #d03b3b;
+  --critical-bg: rgba(208, 59, 59, 0.14);
+
+  /* reference lines */
+  --ref-blue: #3987e5;
+  --ref-violet: #9085e9;
+
+  --mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink-secondary);
+  font: 14px/1.5 var(--sans);
+}
+
+/* height (not min-height): the flex chain below (app-body -> watchlist /
+   app-main) needs a definite height to constrain, so app-main's own
+   overflow-y:auto can scroll internally instead of the whole page/body
+   scrolling and dragging the header out of view with it. */
+.app-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-loading,
+.app-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.app-error {
+  color: var(--critical);
+}
+
+/* ---------------------------------------------------------------------
+   Header
+   --------------------------------------------------------------------- */
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.app-title {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--ink-primary);
+}
+
+.app-subtitle {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+/* ---------------------------------------------------------------------
+   Layout: sidebar watchlist + main detail panel
+   --------------------------------------------------------------------- */
+
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  overflow-y: auto;
+}
+
+.app-main > * {
+  background: var(--page);
+}
+
+.app-journal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.app-journal-row > * {
+  background: var(--page);
+}
+
+@media (max-width: 900px) {
+  .app-body {
+    flex-direction: column;
+  }
+  .app-journal-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Watchlist (sidebar)
+   --------------------------------------------------------------------- */
+
+.watchlist {
+  width: 240px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+}
+
+.watchlist-section-label {
+  padding: 10px 14px 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.watchlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--sans);
+  color: var(--ink-secondary);
+}
+
+.watchlist-item:hover {
+  background: var(--surface-raised);
+}
+
+.watchlist-item.is-selected {
+  background: var(--surface-raised);
+  border-left-color: var(--ink-primary);
+}
+
+.watchlist-ticker {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-primary);
+}
+
+.watchlist-price {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+/* Status badge: color + icon + label, never color alone (dataviz skill's
+   status-color rule) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.badge-buy {
+  color: var(--good);
+  background: var(--good-bg);
+}
+
+.badge-sell,
+.badge-critical {
+  color: var(--critical);
+  background: var(--critical-bg);
+}
+
+.badge-wait {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.badge-neutral {
+  color: var(--ink-muted);
+  background: var(--surface-raised);
+}
+
+/* ---------------------------------------------------------------------
+   Signal panel
+   --------------------------------------------------------------------- */
+
+.signal-panel {
+  padding: 16px 20px;
+}
+
+.signal-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.signal-panel-ticker {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.signal-panel-price {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  margin-left: auto;
+}
+
+.signal-panel-explanation {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  color: var(--ink-secondary);
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.signal-panel-empty {
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------------------
+   Price chart
+   --------------------------------------------------------------------- */
+
+.price-chart-wrap {
+  padding: 16px 20px 4px;
+}
+
+.price-chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.price-chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.price-chart-legend-swatch {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.price-chart-canvas {
+  width: 100%;
+  height: 360px;
+}
+
+/* ---------------------------------------------------------------------
+   Open trades / history panels
+   --------------------------------------------------------------------- */
+
+.panel {
+  padding: 14px 20px;
+}
+
+.panel-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.panel-empty {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.trade-card {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.trade-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.trade-card-ticker {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.trade-card-prices {
+  display: flex;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  margin-bottom: 8px;
+}
+
+.trade-card-prices .label {
+  color: var(--ink-muted);
+  margin-right: 3px;
+}
+
+/* State stepper: Entry -> Breakeven -> Scale-out */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.stepper-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.stepper-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.stepper-step.is-done .stepper-dot {
+  background: var(--good);
+}
+
+.stepper-step.is-done {
+  color: var(--ink-secondary);
+}
+
+.stepper-connector {
+  width: 20px;
+  height: 1px;
+  background: var(--border-strong);
+  margin: 0 4px;
+}
+
+.stepper-connector.is-done {
+  background: var(--good);
+}
+
+/* ---------------------------------------------------------------------
+   History table
+   --------------------------------------------------------------------- */
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.history-table th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 8px 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+.history-table .positive {
+  color: var(--good);
+}
+
+.history-table .negative {
+  color: var(--critical);
+}
