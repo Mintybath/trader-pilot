@@ -123,3 +123,49 @@ DASHBOARD_PORT = 5057
 # the current candle forms -- and far above "every second", so this never
 # hammers Yahoo's free endpoint just because a browser tab is open.
 DASHBOARD_REFRESH_SECONDS = 60
+
+# ===========================================================================
+# TraderPilot AI extended-analysis parameters (indicators_ext/, analysis/,
+# risk/). Additive only -- nothing above this line changed, and the CLI
+# reads nothing below it.
+# ===========================================================================
+
+# --- Extended indicator parameters (indicators_ext/) ----------------------
+
+EMA_FAST_PERIOD = 20  # fast trend EMA
+EMA_SLOW_PERIOD = 50  # slow trend EMA; the 20/50 pair is the classic gauge
+
+ATR_PERIOD = 14  # Wilder's default lookback for Average True Range
+
+ADX_PERIOD = 14  # Wilder's default for ADX / +DI / -DI
+ADX_CHOP_THRESHOLD = 20  # ADX below this = "no real trend" (chop) context
+
+BOLLINGER_PERIOD = 20  # SMA window for the band midline
+BOLLINGER_STD = 2.0  # band width in standard deviations
+
+KELTNER_PERIOD = 20  # EMA window for the channel midline
+KELTNER_ATR_MULT = 2.0  # channel width in ATRs
+
+DONCHIAN_PERIOD = 20  # highest-high / lowest-low lookback
+
+ICHIMOKU_TENKAN = 9  # fast turn line
+ICHIMOKU_KIJUN = 26  # base line; also the cloud's forward shift
+ICHIMOKU_SENKOU_B = 52  # slow cloud boundary
+
+STOCH_RSI_PERIOD = 14  # RSI lookback AND stochastic window over that RSI
+STOCH_RSI_SMOOTH_K = 3  # SMA smoothing of the raw %K
+STOCH_RSI_SMOOTH_D = 3  # SMA smoothing of %K into %D
+
+CCI_PERIOD = 20  # Commodity Channel Index lookback
+
+MFI_PERIOD = 14  # Money Flow Index lookback
+
+SUPERTREND_PERIOD = 10  # ATR lookback for the Supertrend bands
+SUPERTREND_MULT = 3.0  # band distance in ATRs
+
+PSAR_STEP = 0.02  # Parabolic SAR acceleration step (Wilder's default)
+PSAR_MAX_STEP = 0.2  # acceleration cap
+
+VOLATILITY_PERIOD = 20  # window for realized-volatility gauges
+
+VOLUME_PROFILE_BINS = 24  # price bins for the candle-approximated profile
