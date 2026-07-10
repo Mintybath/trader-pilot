@@ -41,44 +41,48 @@ tool uses). There's no background process or scheduler; each run:
    breakeven, scale out part of the position, or exit fully on stop/target.
 7. Prints a summary of every signal logged so far and how it performed.
 
-## Web dashboard (optional)
+## TraderPilot AI — the web dashboard
 
-A local, read-only visual view on top of the exact same pipeline the CLI
+A local-first trading copilot UI on top of the exact same pipeline the CLI
 uses -- same signals, same explanations, same journal, no separate logic.
-Dark, trading-terminal-style: a watchlist sidebar, a candlestick chart with
-VWAP/SMA/support-resistance/entry-stop-target overlaid, the full
-plain-English explanation for the selected ticker, and the open-trade /
-trade-history journal views.
+On top of that shared core it adds a deterministic analysis layer: 30+
+extended indicators (`indicators_ext/`), market structure detections
+(`structure_ext/` -- BoS/CHoCH, liquidity zones, order blocks, fair value
+gaps, supply/demand zones, trendlines/channels), candlestick and chart
+patterns (`patterns/`), a confluence engine with an honest confidence score
+(`analysis/` -- confidence = evidence agreement, never probability of
+profit), stop/target/position-size engineering (`risk/`), and journal
+analytics in R (`analytics/`). Every sentence of every explanation is
+generated from an actual computed value -- there is no LLM and nothing is
+ever invented.
+
+Pages: animated onboarding, Dashboard, Market Overview, Watchlist (add/
+remove/reorder), Trade Analysis (chart + verdict + full reasoning),
+Journal (trade reviews with mistake tags), Analytics, Settings, Help.
 
 **One-time setup:**
 
 ```bash
 cd dashboard/frontend
 npm install
-npm run build     # produces dashboard/frontend/dist/, which Flask serves
+npm run build     # produces dashboard/frontend/dist/, served by FastAPI
 ```
 
 **Day-to-day use** (one command, from the project root):
 
 ```bash
-python -m dashboard.app    # not `python dashboard/app.py` -- see note below
+python -m server.main
 ```
 
-Then open `http://127.0.0.1:5057`. Binds to localhost only -- same "no
-hosting" rule as everything else here. It polls its own local Flask backend
-every ~20 seconds (cheap, same machine), but the backend itself
-([`dashboard/cache.py`](dashboard/cache.py)) only actually pulls fresh data
-from yfinance once every `DASHBOARD_REFRESH_SECONDS` (60s by default,
-configurable in `config.py`) -- fast enough to feel live as the current
-candle forms, nowhere near "hammering the free endpoint."
-
-Must be run as `python -m dashboard.app`, not `python dashboard/app.py`
-directly -- a directly-run script puts its own directory on `sys.path`
-instead of the project root, breaking every `import config` /
-`from journal...` / `from pipeline...` in that file.
+Then open `http://127.0.0.1:5057`. Binds to localhost only (hardcoded) --
+same "no hosting" rule as everything else here. No telemetry, no tracking,
+no API keys; the only outbound traffic is the yfinance pull, throttled by
+[`dashboard/cache.py`](dashboard/cache.py) to at most one fetch per ticker
+per `DASHBOARD_REFRESH_SECONDS` (60s by default, configurable in
+`config.py`) no matter how many tabs are polling.
 
 **Frontend development** (hot reload, only needed if you're changing the
-React code): run the Flask backend as above in one terminal, then in
+React code): run the FastAPI backend as above in one terminal, then in
 another:
 
 ```bash
@@ -87,14 +91,18 @@ npm run dev
 ```
 
 and open `http://localhost:5173` instead -- Vite's dev server proxies
-`/api/*` to the Flask backend (see `vite.config.js`), so no CORS setup is
-needed either way. `.claude/launch.json` has both configured
-(`dashboard-api` and `dashboard-dev`) if you're driving this through Claude
-Code's preview tools.
+`/api/*` to the backend (see `vite.config.js`), so no CORS setup is needed
+either way. `.claude/launch.json` has both configured (`traderpilot` and
+`dashboard-dev`) if you're driving this through Claude Code's preview
+tools.
 
 `pipeline.py` is the shared orchestration both `cli.py` and the dashboard
 call into -- fetch, indicators, structure, rules, explanation, journal all
 happen in exactly one place regardless of which interface you're using.
+The dashboard's own tables (watchlist, settings, trade notes, analysis
+audit trail) live in the same local `storage/journal.db`, added by
+`userdata/store.py` without touching the journal's schema. The full REST
+surface lives under `/api/v1` (see `server/routers/`).
 
 ## Configuration
 

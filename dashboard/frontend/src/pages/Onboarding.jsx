@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { api } from '../lib/api'
 import { invalidate } from '../lib/query'
 
@@ -232,14 +232,16 @@ export default function Onboarding() {
       >
         <div className="label" style={{ letterSpacing: '0.2em' }}>TRADERPILOT AI</div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.key}
-            initial={{ opacity: 0, x: 32 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -32 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          >
+        {/* Keyed remount (no AnimatePresence exit phase): each step slides in
+            fresh and the old one unmounts instantly -- an exit handshake can
+            wedge if the user jumps steps mid-way through the illustration's
+            staggered spring animations. */}
+        <motion.div
+          key={current.key}
+          initial={{ opacity: 0, x: 32 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
             <div style={{ display: 'grid', placeItems: 'center', minHeight: 170, marginTop: 18 }}>
               <Illustration />
             </div>
@@ -250,8 +252,7 @@ export default function Onboarding() {
             <p className="dim" style={{ fontSize: 13.5, lineHeight: 1.7, maxWidth: 520, margin: '12px auto 0' }}>
               {current.body}
             </p>
-          </motion.div>
-        </AnimatePresence>
+        </motion.div>
 
         <div style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '24px 0' }}>
           {STEPS.map((s, i) => (
