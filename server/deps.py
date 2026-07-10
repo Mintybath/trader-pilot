@@ -11,17 +11,22 @@ from collections.abc import Iterator
 
 import sqlite3
 
-from dashboard.cache import SnapshotCache, TTLCache
+from dashboard.cache import SnapshotCache
 from journal.store import connect
+from market_data.cache import CandleCache
 from userdata.store import ensure_schema
 
 # One cache for the whole process -- this is the "don't hammer yfinance"
-# layer (see dashboard/cache.py); per-request caches would defeat it.
+# layer (see dashboard/cache.py); per-request caches would defeat it. This
+# one backs the CORE pipeline.py path (fetch -> indicators -> rules ->
+# journal) and is untouched by the market-data-provider redesign.
 snapshot_cache = SnapshotCache()
 
 # Non-default-interval candle pulls for the chart's interval switcher --
-# same TTL discipline, keyed "ticker:interval".
-candle_cache = TTLCache(ttl_seconds=60)
+# provider-backed and candle-boundary-aware (market_data/cache.py) rather
+# than flat-TTL: a request 2 minutes into an unfinished 15m candle reuses
+# the cached frame instead of re-fetching on a timer.
+candle_cache = CandleCache()
 
 
 def get_db() -> Iterator[sqlite3.Connection]:

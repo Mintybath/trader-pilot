@@ -11,12 +11,14 @@ from server.routers import (
     meta,
     risk,
     settings,
+    symbols,
     watchlist,
 )
 
 ALL = [
     meta.router,
     watchlist.router,
+    symbols.router,
     market.router,
     analysis.router,
     candles.router,

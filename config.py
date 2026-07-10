@@ -235,3 +235,14 @@ CONFIDENCE_MODERATE = 55  # >= this -> "moderate", else "low"
 # WAIT vs NO TRADE: with ADX below ADX_CHOP_THRESHOLD *and* relative volume
 # below this, conditions for a trade can't develop -- stand aside entirely.
 NO_TRADE_RVOL = 0.8
+
+# --- Market data provider (market_data/) -----------------------------------
+
+# The active MarketDataProvider (market_data/registry.py). "yahoo" is the
+# only shipped implementation -- free and keyless, keeping the project's
+# "must remain completely free" rule. Swapping this to a future provider
+# (a broker API, a paid data vendor) changes nothing outside market_data/
+# and does NOT affect cli.py/pipeline.py, which keep their own direct,
+# always-free wire to data/fetch.py regardless of this setting -- see
+# market_data/__init__.py for why.
+MARKET_DATA_PROVIDER = "yahoo"

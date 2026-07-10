@@ -1,15 +1,18 @@
 """server/routers/candles.py -- chart data. The default interval rides the
-shared SnapshotCache (full indicator overlays); other intervals are
-display-only OHLCV pulls through their own TTL cache, using
-data/fetch.fetch_ohlcv and its existing period-limit guard."""
+shared SnapshotCache (full indicator overlays, unchanged -- still the
+pipeline.py path that also drives signals/journal writes). Other intervals
+are display-only OHLCV pulls (no signals, no journal activity) through the
+provider-agnostic market_data layer and its candle-boundary-aware cache --
+this is dashboard presentation code, not the trading engine, so it's the
+one call site that was migrated onto MarketDataProvider.get_history()."""
 
 import sqlite3
 
 from fastapi import APIRouter, Depends
 
 import config
-from data.fetch import fetch_ohlcv
 from journal.store import get_open_trades
+from market_data.registry import get_provider
 from server.deps import candle_cache, get_db, snapshot_cache
 from server.serializers import serialize_candles, serialize_levels
 from signals.explain import GlossaryTracker
@@ -18,7 +21,8 @@ from userdata.store import valid_ticker
 router = APIRouter(prefix="/api/v1/candles", tags=["candles"])
 
 # Interval -> safe period, each within data/fetch.py's documented yfinance
-# caps (which fetch_ohlcv re-checks before any network call).
+# caps (which fetch_ohlcv re-checks before any network call, still enforced
+# since MarketDataProvider.get_history() delegates to it under the hood).
 _INTERVAL_PERIODS = {"5m": "30d", "15m": config.PERIOD, "60m": "180d", "1d": "1y"}
 
 
@@ -56,8 +60,9 @@ def candles(
         # Display-only view: raw OHLCV, no signal overlays (signals are
         # only computed on the interval the rule engine actually runs on).
         df = candle_cache.get_or_refresh(
-            f"{ticker}:{interval}",
-            lambda: fetch_ohlcv(ticker, interval=interval, period=_INTERVAL_PERIODS[interval]),
+            ticker,
+            interval,
+            lambda: get_provider().get_history(ticker, interval=interval, period=_INTERVAL_PERIODS[interval]),
         )
         return {
             "ticker": ticker,

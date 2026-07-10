@@ -39,6 +39,21 @@ export const api = {
   addTicker: (ticker, note) => send('POST', '/api/v1/watchlist', { ticker, note }),
   removeTicker: (ticker) => request(`/api/v1/watchlist/${enc(ticker)}`, { method: 'DELETE' }),
   reorderWatchlist: (tickers) => send('PATCH', '/api/v1/watchlist/order', { tickers }),
+  recentlyViewed: (limit = 20) => get(`/api/v1/watchlist/recent?limit=${limit}`),
+  markRecentlyViewed: (ticker) => request(`/api/v1/watchlist/recent/${enc(ticker)}`, { method: 'POST' }),
+
+  searchSymbols: (q, limit = 10) => get(`/api/v1/symbols/search?q=${enc(q)}&limit=${limit}`),
+
+  listWatchlists: () => get('/api/v1/watchlists'),
+  createWatchlist: (name) => send('POST', '/api/v1/watchlists', { name }),
+  renameWatchlist: (id, name) => send('PATCH', `/api/v1/watchlists/${id}`, { name }),
+  deleteWatchlist: (id) => request(`/api/v1/watchlists/${id}`, { method: 'DELETE' }),
+  listWatchlistItems: (id) => get(`/api/v1/watchlists/${id}/items`),
+  addWatchlistItem: (id, ticker, note) => send('POST', `/api/v1/watchlists/${id}/items`, { ticker, note }),
+  removeWatchlistItem: (id, ticker) => request(`/api/v1/watchlists/${id}/items/${enc(ticker)}`, { method: 'DELETE' }),
+  reorderWatchlistItems: (id, tickers) => send('PATCH', `/api/v1/watchlists/${id}/order`, { tickers }),
+  pinWatchlistItem: (id, ticker, pinned) =>
+    send('PATCH', `/api/v1/watchlists/${id}/items/${enc(ticker)}/pin`, { pinned }),
 
   overview: () => get('/api/v1/market/overview'),
   analysis: (ticker) => get(`/api/v1/analysis/${enc(ticker)}`),

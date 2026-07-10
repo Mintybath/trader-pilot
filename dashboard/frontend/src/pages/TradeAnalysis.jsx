@@ -2,10 +2,11 @@
 // + full evidence-based reasoning for one ticker. Every number shown here
 // was computed by the backend; this page only arranges it.
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useQuery } from '../lib/query'
+import { msUntilNextClose } from '../lib/marketClock'
 import { useMarketStore } from '../state/store'
 import ChartPanel from '../charts/ChartPanel'
 import Gauge from '../ui/Gauge'
@@ -262,14 +263,32 @@ export default function TradeAnalysis() {
     if (params.ticker && params.ticker !== selectedTicker) selectTicker(params.ticker)
   }, [params.ticker, selectedTicker, selectTicker])
 
+  // Every route into this page (Dashboard/Watchlist/MarketOverview links,
+  // the global search box) funnels through here -- recording "recently
+  // viewed" in this one place covers all of them, not just search.
+  useEffect(() => {
+    if (ticker) api.markRecentlyViewed(ticker).catch(() => {})
+  }, [ticker])
+
+  // Poll cadence derived from the selected timeframe's actual candle-close
+  // schedule (lib/marketClock.js) rather than a flat guess -- a 5m chart
+  // polls far more often than a 60m one, and nothing polls at all right
+  // after a candle just closed. Recomputed only when the interval changes
+  // (not on every render/tick): the underlying setInterval period is then
+  // a period-based approximation of "roughly once per candle", not a
+  // boundary-realigning clock -- exact freshness is still guaranteed
+  // server-side by market_data.cache.CandleCache regardless of client
+  // poll timing, so this is pacing, not a correctness requirement.
+  const refreshMs = useMemo(() => msUntilNextClose(interval), [interval])
+
   const analysis = useQuery(ticker ? `analysis:${ticker}` : null, () => api.analysis(ticker), {
     ttl: 30_000,
-    refreshMs: 45_000,
+    refreshMs,
   })
   const candles = useQuery(
     ticker ? `candles:${ticker}:${interval}` : null,
     () => api.candles(ticker, { interval, sessions: 2 }),
-    { ttl: 30_000, refreshMs: 60_000 },
+    { ttl: 30_000, refreshMs },
   )
 
   if (!ticker) return <SkeletonCard lines={4} />

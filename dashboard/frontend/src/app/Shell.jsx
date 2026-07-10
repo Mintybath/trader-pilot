@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useUiStore } from '../state/store'
 import { useQuery } from '../lib/query'
 import { api } from '../lib/api'
+import { isMarketOpen } from '../lib/marketClock'
+import SymbolSearch from '../ui/SymbolSearch'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: '◈' },
@@ -20,13 +22,11 @@ const NAV = [
 ]
 
 function MarketStatusPill() {
-  // NSE hours: 9:15-15:30 IST, Mon-Fri. Rendered from the local clock in
-  // IST -- purely informational.
-  const now = new Date()
-  const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  const minutes = ist.getHours() * 60 + ist.getMinutes()
-  const weekday = ist.getDay() >= 1 && ist.getDay() <= 5
-  const open = weekday && minutes >= 555 && minutes <= 930
+  // NSE hours via lib/marketClock.js -- the same session rules
+  // market_data/session.py enforces server-side for candle-close timing;
+  // this pill is purely informational, but now reads the one shared
+  // definition instead of its own inline copy.
+  const open = isMarketOpen()
 
   return (
     <span
@@ -151,6 +151,7 @@ export default function Shell() {
         >
           <MarketStatusPill />
           <div style={{ flex: 1 }} />
+          <SymbolSearch />
           <span className="faint mono" style={{ fontSize: 11 }}>
             data: yfinance · delayed ~15-20 min
           </span>
