@@ -67,15 +67,19 @@ class AnalysisResult:
     interval: str = config.INTERVAL
 
 
-# Enrichment memo: {ticker: (last_candle_ts, enriched_df, derived_dict)}.
-# One entry per ticker; a new candle is the only thing that invalidates it,
-# which is exact rather than time-based (see plan §12).
-_enrichment_memo: dict[str, tuple] = {}
+# Enrichment memo: {(ticker, interval): (last_candle_ts, enriched_df, derived_dict)}.
+# Keyed on interval as well as ticker -- the market scanner analyzes the
+# same ticker at multiple intervals (15m intraday, 1d swing) within one
+# running process, and a memo keyed on ticker alone would silently serve
+# one interval's cached enrichment to the other. A new candle on either
+# interval is the only thing that invalidates its own entry (see plan §12).
+_enrichment_memo: dict[tuple[str, str], tuple] = {}
 
 
-def _enriched_and_derived(ticker: str, df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+def _enriched_and_derived(ticker: str, interval: str, df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     last_ts = df.index[-1].isoformat() if hasattr(df.index[-1], "isoformat") else str(df.index[-1])
-    memo = _enrichment_memo.get(ticker)
+    memo_key = (ticker, interval)
+    memo = _enrichment_memo.get(memo_key)
     if memo is not None and memo[0] == last_ts and len(memo[1]) == len(df):
         return memo[1], memo[2]
 
@@ -96,16 +100,24 @@ def _enriched_and_derived(ticker: str, df: pd.DataFrame) -> tuple[pd.DataFrame, 
         "candle_hits": candlestick_patterns(enriched),
         "pattern_hits": chart_patterns(enriched, points),
     }
-    _enrichment_memo[ticker] = (last_ts, enriched, derived)
+    _enrichment_memo[memo_key] = (last_ts, enriched, derived)
     return enriched, derived
 
 
-def analyze(conn, snapshot: TickerSnapshot, settings: dict | None = None) -> AnalysisResult:
+def analyze(
+    conn, snapshot: TickerSnapshot, settings: dict | None = None, interval: str = config.INTERVAL
+) -> AnalysisResult:
     """
     Full analysis from an already-fetched TickerSnapshot (callers get one
     from dashboard.cache.SnapshotCache so yfinance stays throttled).
     `settings` are the user's stored values (userdata.store.get_settings);
-    None falls back to config defaults.
+    None falls back to config defaults. `interval` identifies which
+    timeframe `snapshot.df` was actually fetched at -- it defaults to
+    config.INTERVAL (today's only caller, server/routers/analysis.py,
+    doesn't pass it and gets that identical default) but callers analyzing
+    a different timeframe (e.g. the market scanner's swing/daily mode)
+    must pass the real one so the enrichment memo and holding-time math
+    don't mix up two intervals for the same ticker.
     """
     if snapshot.error:
         return AnalysisResult(ticker=snapshot.ticker, error=snapshot.error)
@@ -115,7 +127,7 @@ def analyze(conn, snapshot: TickerSnapshot, settings: dict | None = None) -> Ana
     risk_pct = settings.get("risk_pct_per_trade", config.DEFAULT_RISK_PCT_PER_TRADE)
 
     df = snapshot.df
-    enriched, derived = _enriched_and_derived(snapshot.ticker, df)
+    enriched, derived = _enriched_and_derived(snapshot.ticker, interval, df)
     facts, structure = derived["facts"], derived["structure"]
 
     evidence = collect_evidence(enriched, snapshot.trend, facts, structure, derived["pattern_hits"] + derived["candle_hits"])
@@ -142,7 +154,7 @@ def analyze(conn, snapshot: TickerSnapshot, settings: dict | None = None) -> Ana
         pattern_hits=derived["pattern_hits"],
         confluence=conf,
         stops=stops,
-        interval=config.INTERVAL,
+        interval=interval,
     )
     ts = df.index[-1]
     result.candle_ts = ts.isoformat() if hasattr(ts, "isoformat") else str(ts)
@@ -151,7 +163,7 @@ def analyze(conn, snapshot: TickerSnapshot, settings: dict | None = None) -> Ana
         stop = stops["recommended_price"]
         result.targets = build_targets(direction, entry, enriched, stop)
         first_target = result.targets[0]["price"] if result.targets else None
-        interval_minutes = _INTERVAL_MINUTES.get(config.INTERVAL, 15)
+        interval_minutes = _INTERVAL_MINUTES.get(interval, 15)
         result.holding_time = expected_holding_time(entry, first_target, stops["atr"], interval_minutes)
         result.invalidation_list = invalidations(direction, stops, structure["events"], enriched)
         try:
