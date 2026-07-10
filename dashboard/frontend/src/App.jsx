@@ -1,131 +1,87 @@
-import { useCallback, useEffect, useState } from 'react'
-import {
-  getCandles,
-  getOpenTrades,
-  getSnapshot,
-  getTradeHistory,
-  getWatchlist,
-} from './api'
-import Watchlist from './components/Watchlist'
-import SignalPanel from './components/SignalPanel'
-import PriceChart from './components/PriceChart'
-import OpenTrades from './components/OpenTrades'
-import TradeHistory from './components/TradeHistory'
-import './styles/terminal.css'
+// App.jsx -- router + onboarding gate. Pages are lazy-loaded (code split)
+// behind skeleton fallbacks, so no route ever shows a blank screen.
 
-// Frontend polls this local Flask server frequently (cheap -- same
-// machine), but dashboard/cache.py throttles the actual yfinance pulls
-// behind it to DASHBOARD_REFRESH_SECONDS (60s by default) -- so this
-// interval controls how often the UI *checks*, not how often Yahoo
-// actually gets hit.
-const POLL_INTERVAL_MS = 20_000
+import { Suspense, lazy } from 'react'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import Background from './effects/Background'
+import Shell from './app/Shell'
+import ErrorBoundary from './ui/ErrorBoundary'
+import { SkeletonCard } from './ui/primitives'
+import { useQuery } from './lib/query'
+import { api } from './lib/api'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const MarketOverview = lazy(() => import('./pages/MarketOverview'))
+const Watchlist = lazy(() => import('./pages/Watchlist'))
+const TradeAnalysis = lazy(() => import('./pages/TradeAnalysis'))
+const Journal = lazy(() => import('./pages/Journal'))
+const Analytics = lazy(() => import('./pages/Analytics'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Help = lazy(() => import('./pages/Help'))
+const Onboarding = lazy(() => import('./pages/Onboarding'))
+
+function PageFallback() {
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <SkeletonCard lines={2} height={22} />
+      <SkeletonCard lines={5} />
+    </div>
+  )
+}
+
+function Page({ children }) {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<PageFallback />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
+
+function OnboardingGate({ children }) {
+  // localStorage mirror boots instantly; the settings table is the durable
+  // source of truth (survives browser-data clears).
+  const seenLocally = localStorage.getItem('tp_onboarded') === '1'
+  const settings = useQuery('settings', api.settings, { ttl: 60_000, enabled: !seenLocally })
+
+  if (seenLocally) return children
+  if (settings.loading) return <PageFallback />
+  if (settings.data && !settings.data.onboarding_complete) return <Navigate to="/onboarding" replace />
+  if (settings.data?.onboarding_complete) localStorage.setItem('tp_onboarded', '1')
+  return children
+}
 
 export default function App() {
-  const [watchlist, setWatchlist] = useState(null)
-  const [selectedTicker, setSelectedTicker] = useState(null)
-  const [snapshots, setSnapshots] = useState({})
-  const [candles, setCandles] = useState(null)
-  const [openTrades, setOpenTrades] = useState([])
-  const [history, setHistory] = useState([])
-  const [error, setError] = useState(null)
-
-  // Load the watchlist once, pick an initial selection.
-  useEffect(() => {
-    getWatchlist()
-      .then((data) => {
-        setWatchlist(data)
-        setSelectedTicker(data.tickers[0] ?? data.index)
-      })
-      .catch((e) => setError(e.message))
-  }, [])
-
-  const refreshSnapshots = useCallback(async (list) => {
-    const allTickers = [list.index, ...list.tickers]
-    const results = await Promise.all(
-      allTickers.map((ticker) =>
-        getSnapshot(ticker)
-          .then((snap) => [ticker, snap])
-          .catch((e) => [ticker, { ticker, error: e.message }]),
-      ),
-    )
-    setSnapshots(Object.fromEntries(results))
-  }, [])
-
-  const refreshJournal = useCallback(async () => {
-    const [open, closed] = await Promise.all([getOpenTrades(), getTradeHistory()])
-    setOpenTrades(open)
-    setHistory(closed)
-  }, [])
-
-  const refreshCandles = useCallback(async (ticker) => {
-    if (!ticker) return
-    try {
-      const data = await getCandles(ticker)
-      setCandles(data)
-    } catch (e) {
-      setError(e.message)
-    }
-  }, [])
-
-  // Poll everything on an interval once we know the watchlist.
-  useEffect(() => {
-    if (!watchlist) return
-
-    const tick = () => {
-      refreshSnapshots(watchlist).catch((e) => setError(e.message))
-      refreshJournal().catch((e) => setError(e.message))
-    }
-
-    tick()
-    const id = setInterval(tick, POLL_INTERVAL_MS)
-    return () => clearInterval(id)
-  }, [watchlist, refreshSnapshots, refreshJournal])
-
-  // Refresh candles whenever the selected ticker changes, and on the same
-  // poll cadence as everything else.
-  useEffect(() => {
-    if (!selectedTicker) return
-    refreshCandles(selectedTicker)
-    const id = setInterval(() => refreshCandles(selectedTicker), POLL_INTERVAL_MS)
-    return () => clearInterval(id)
-  }, [selectedTicker, refreshCandles])
-
-  if (error) {
-    return <div className="app-error">Connection error: {error}</div>
-  }
-
-  if (!watchlist) {
-    return <div className="app-loading">Connecting to Trader Pilot backend&hellip;</div>
-  }
-
-  const selectedSnapshot = selectedTicker ? snapshots[selectedTicker] : null
-  const openTradeForSelected = openTrades.find((t) => t.ticker === selectedTicker) ?? null
-
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <span className="app-title">TRADER PILOT</span>
-        <span className="app-subtitle">paper-only &middot; delayed data &middot; not financial advice</span>
-      </header>
-
-      <div className="app-body">
-        <Watchlist
-          index={watchlist.index}
-          tickers={watchlist.tickers}
-          snapshots={snapshots}
-          selected={selectedTicker}
-          onSelect={setSelectedTicker}
+    <HashRouter>
+      <Background />
+      <Routes>
+        <Route
+          path="/onboarding"
+          element={
+            <Page>
+              <Onboarding />
+            </Page>
+          }
         />
-
-        <main className="app-main">
-          <PriceChart candles={candles} openTrade={openTradeForSelected} />
-          <SignalPanel snapshot={selectedSnapshot} />
-          <div className="app-journal-row">
-            <OpenTrades trades={openTrades} />
-            <TradeHistory trades={history} />
-          </div>
-        </main>
-      </div>
-    </div>
+        <Route
+          element={
+            <OnboardingGate>
+              <Shell />
+            </OnboardingGate>
+          }
+        >
+          <Route path="/" element={<Page><Dashboard /></Page>} />
+          <Route path="/market" element={<Page><MarketOverview /></Page>} />
+          <Route path="/watchlist" element={<Page><Watchlist /></Page>} />
+          <Route path="/analysis" element={<Page><TradeAnalysis /></Page>} />
+          <Route path="/analysis/:ticker" element={<Page><TradeAnalysis /></Page>} />
+          <Route path="/journal" element={<Page><Journal /></Page>} />
+          <Route path="/analytics" element={<Page><Analytics /></Page>} />
+          <Route path="/settings" element={<Page><Settings /></Page>} />
+          <Route path="/help" element={<Page><Help /></Page>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </HashRouter>
   )
 }

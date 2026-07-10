@@ -1,8 +1,0 @@
-/* Minimal reset only -- the actual theme lives in styles/terminal.css. */
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
