@@ -134,6 +134,11 @@ DASHBOARD_REFRESH_SECONDS = 60
 
 EMA_FAST_PERIOD = 20  # fast trend EMA
 EMA_SLOW_PERIOD = 50  # slow trend EMA; the 20/50 pair is the classic gauge
+EMA_LONG_PERIOD = 200  # long-term trend line, daily-timeframe only (scanner/long_term.py) --
+# not part of indicators_ext.registry.enrich()'s universal bundle, since a
+# "200-period EMA" on 15m candles is ~4 trading days, not a genuine
+# long-term signal; wiring it in unconditionally would be honestly
+# computed but misleadingly labeled on intraday charts.
 
 ATR_PERIOD = 14  # Wilder's default lookback for Average True Range
 
@@ -246,3 +251,40 @@ NO_TRADE_RVOL = 0.8
 # always-free wire to data/fetch.py regardless of this setting -- see
 # market_data/__init__.py for why.
 MARKET_DATA_PROVIDER = "yahoo"
+
+# --- Market Scanner (scanner/) ----------------------------------------------
+
+# Concurrent worker threads for scanning the universe. Fetching is I/O-bound
+# (network-dominated, ~0.9s/ticker measured), so threading -- not asyncio,
+# which would require rewriting data/fetch.py's synchronous yfinance calls --
+# is the right tool. Kept modest to stay a good citizen of Yahoo's free,
+# keyless endpoint even at the largest configured universe size.
+SCANNER_CONCURRENCY = 10
+
+# Opportunity-score bands (scanner/scoring.py). Chosen so the five example
+# scores from the spec each land in their intended label exactly:
+# 92->Very Strong, 84->Strong, 73->Watchlist Candidate, 58->Neutral, <50->Avoid.
+SCANNER_SCORE_VERY_STRONG = 85
+SCANNER_SCORE_STRONG = 75
+SCANNER_SCORE_WATCHLIST_CANDIDATE = 60
+SCANNER_SCORE_NEUTRAL = 50
+
+# Strategy-tag thresholds (scanner/tags.py) -- every tag is a boolean over
+# an already-computed value, never a new indicator.
+SCANNER_LOW_RISK_ATR_PCT_MAX = 0.02  # ATR under 2% of price = "Low Risk"
+SCANNER_HIGH_VOLUME_RVOL_MIN = 1.5  # relative volume above this = "High Volume"
+SCANNER_PULLBACK_EMA_PROXIMITY_PCT = 0.015  # within 1.5% of EMA20/50 = "Pullback" candidate
+
+# Market-cap tag cutoffs (INR), an approximation of SEBI's ranking-based
+# large/mid/small-cap methodology using fixed thresholds instead of a live
+# "top 100 / next 150 / rest" universe ranking -- documented as an
+# approximation because Yahoo's free tier has no bulk ranking feed to rank
+# against; fixed cutoffs are the honest, buildable alternative.
+SCANNER_LARGE_CAP_MIN_INR = 20_000 * 10**7  # >= ~20,000 Cr
+SCANNER_MID_CAP_MIN_INR = 5_000 * 10**7  # >= ~5,000 Cr, below large-cap
+
+# How often a full scan is allowed to re-run against the same universe --
+# same candle-boundary-aware philosophy as market_data.cache.CandleCache,
+# applied at the whole-universe level so concurrent dashboard loads share
+# one scan instead of each triggering their own.
+SCANNER_RESULT_TTL_SECONDS = 45

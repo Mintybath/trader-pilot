@@ -72,3 +72,10 @@ class Quote:
     change_pct: float | None
     currency: str | None
     as_of: str  # ISO 8601 timestamp
+    market_cap: float | None = None  # in the instrument's own currency (e.g. INR for .NS
+    # symbols) -- used by scanner/tags.py's Large/Mid/Small Cap classification. Optional
+    # and defaulted so existing Quote(...) call sites (none pass it today) stay valid.
+    asset_type: AssetType | None = None  # from the SAME cheap fast_info call, no extra
+    # network round-trip. Reliable for INDEX/CRYPTOCURRENCY/FUTURE/CURRENCY; Yahoo's
+    # fast_info reports most ETFs as EQUITY (a known quirk) -- scanner/tags.py
+    # supplements ETF detection with its curated universe-seed list for that one case.

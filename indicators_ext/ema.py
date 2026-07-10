@@ -5,12 +5,14 @@ EMA (Exponential Moving Average) -- like the SMA but weighting recent
 candles more heavily, so it reacts faster to new prices. The 20/50 pair is
 the classic trend gauge: price above a rising EMA20 which is above EMA50 is
 textbook short-term bullish alignment; the EMA20 crossing the EMA50 is the
-classic trend-change event.
+classic trend-change event. EMA200 is the long-term investor's line in the
+sand -- price above it is the textbook definition of a long-term uptrend,
+used by scanner/long_term.py and scanner/tags.py's "Trend Following" tag.
 """
 
 import pandas as pd
 
-from config import EMA_FAST_PERIOD, EMA_SLOW_PERIOD
+from config import EMA_FAST_PERIOD, EMA_LONG_PERIOD, EMA_SLOW_PERIOD
 
 
 def ema(close: pd.Series, period: int) -> pd.Series:
@@ -28,4 +30,8 @@ def ema_fast(close: pd.Series, period: int = EMA_FAST_PERIOD) -> pd.Series:
 
 
 def ema_slow(close: pd.Series, period: int = EMA_SLOW_PERIOD) -> pd.Series:
+    return ema(close, period)
+
+
+def ema_long(close: pd.Series, period: int = EMA_LONG_PERIOD) -> pd.Series:
     return ema(close, period)

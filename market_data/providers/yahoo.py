@@ -46,12 +46,15 @@ class YahooProvider(MarketDataProvider):
         prev_close = fast_info.get("previousClose")
         change_pct = (price - prev_close) / prev_close if prev_close else None
 
+        market_cap = fast_info.get("marketCap")
         return Quote(
             symbol=symbol,
             price=price,
             change_pct=change_pct,
             currency=fast_info.get("currency"),
             as_of=datetime.now(timezone.utc).isoformat(),
+            market_cap=float(market_cap) if market_cap else None,
+            asset_type=asset_type_from_quote_type(fast_info.get("quoteType")),
         )
 
     def get_metadata(self, symbol: str) -> SymbolInfo:

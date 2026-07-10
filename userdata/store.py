@@ -89,6 +89,8 @@ CREATE TABLE IF NOT EXISTS recently_viewed (
 
 DEFAULT_LIST_NAME = "Default"
 FAVORITES_LIST_NAME = "Favorites"
+SCANNER_UNIVERSE_LIST_NAME = "Scanner Universe"
+PROTECTED_LIST_NAMES = (DEFAULT_LIST_NAME, FAVORITES_LIST_NAME, SCANNER_UNIVERSE_LIST_NAME)
 RECENTLY_VIEWED_LIMIT = 20
 
 # The fixed mistake vocabulary -- fixed so analytics/breakdown.py can
@@ -142,7 +144,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     _migrate_watchlist_to_multi_list(conn)
 
 
-def _get_or_create_watchlist_id(conn: sqlite3.Connection, name: str) -> int:
+def get_or_create_watchlist_id(conn: sqlite3.Connection, name: str) -> int:
     row = conn.execute("SELECT id FROM watchlists WHERE name = ?", (name,)).fetchone()
     if row is not None:
         return row["id"]
@@ -169,8 +171,8 @@ def _migrate_watchlist_to_multi_list(conn: sqlite3.Connection) -> None:
     if conn.execute("SELECT COUNT(*) FROM watchlists").fetchone()[0] > 0:
         return
 
-    default_id = _get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
-    _get_or_create_watchlist_id(conn, FAVORITES_LIST_NAME)
+    default_id = get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
+    get_or_create_watchlist_id(conn, FAVORITES_LIST_NAME)
 
     old_rows = conn.execute("SELECT ticker, added_at, sort_order, note FROM watchlist ORDER BY sort_order, id")
     for row in old_rows:
@@ -193,22 +195,22 @@ def get_watchlist(conn: sqlite3.Connection) -> list[dict]:
     """The Default list's tickers, in order. Kept as the original flat API
     for backward compatibility -- for multi-list management use
     list_watchlists()/get_watchlist_items() below."""
-    default_id = _get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
+    default_id = get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
     return get_watchlist_items(conn, default_id)
 
 
 def add_ticker(conn: sqlite3.Connection, ticker: str, note: str | None = None) -> dict:
-    default_id = _get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
+    default_id = get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
     return add_watchlist_item(conn, default_id, ticker, note=note)
 
 
 def remove_ticker(conn: sqlite3.Connection, ticker: str) -> bool:
-    default_id = _get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
+    default_id = get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
     return remove_watchlist_item(conn, default_id, ticker.strip().upper())
 
 
 def reorder_watchlist(conn: sqlite3.Connection, tickers: list[str]) -> None:
-    default_id = _get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
+    default_id = get_or_create_watchlist_id(conn, DEFAULT_LIST_NAME)
     reorder_watchlist_items(conn, default_id, tickers)
 
 
@@ -228,7 +230,7 @@ def create_watchlist(conn: sqlite3.Connection, name: str) -> dict:
         raise ValueError("watchlist name must be 60 characters or fewer")
     if conn.execute("SELECT 1 FROM watchlists WHERE name = ?", (name,)).fetchone():
         raise ValueError(f"a watchlist named {name!r} already exists")
-    watchlist_id = _get_or_create_watchlist_id(conn, name)
+    watchlist_id = get_or_create_watchlist_id(conn, name)
     conn.commit()
     return dict(conn.execute("SELECT * FROM watchlists WHERE id = ?", (watchlist_id,)).fetchone())
 
@@ -240,7 +242,7 @@ def rename_watchlist(conn: sqlite3.Connection, watchlist_id: int, new_name: str)
     row = conn.execute("SELECT * FROM watchlists WHERE id = ?", (watchlist_id,)).fetchone()
     if row is None:
         raise ValueError(f"no watchlist with id {watchlist_id}")
-    if row["name"] in (DEFAULT_LIST_NAME, FAVORITES_LIST_NAME):
+    if row["name"] in PROTECTED_LIST_NAMES:
         raise ValueError(f"the {row['name']!r} list cannot be renamed")
     if conn.execute("SELECT 1 FROM watchlists WHERE name = ? AND id != ?", (new_name, watchlist_id)).fetchone():
         raise ValueError(f"a watchlist named {new_name!r} already exists")
@@ -253,7 +255,7 @@ def delete_watchlist(conn: sqlite3.Connection, watchlist_id: int) -> None:
     row = conn.execute("SELECT * FROM watchlists WHERE id = ?", (watchlist_id,)).fetchone()
     if row is None:
         raise ValueError(f"no watchlist with id {watchlist_id}")
-    if row["name"] in (DEFAULT_LIST_NAME, FAVORITES_LIST_NAME):
+    if row["name"] in PROTECTED_LIST_NAMES:
         raise ValueError(f"the {row['name']!r} list cannot be deleted")
     conn.execute("DELETE FROM watchlist_items WHERE watchlist_id = ?", (watchlist_id,))
     conn.execute("DELETE FROM watchlists WHERE id = ?", (watchlist_id,))
