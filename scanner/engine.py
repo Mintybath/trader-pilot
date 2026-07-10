@@ -45,7 +45,7 @@ SWING_PERIOD = "1y"
 # Shared across the process, same lifetime as market_data.registry's
 # provider singleton -- deliberately not per-request, so back-to-back
 # scans (or several browser tabs) don't each pay their own fetch cost.
-_history_cache = CandleCache()
+history_cache = CandleCache()
 _quote_cache = TTLCache(ttl_seconds=6 * 3600)  # cap/asset-type barely change day to day
 
 
@@ -179,10 +179,10 @@ def _to_long_term_scan_result(lt: LongTermResult) -> ScanResult:
 
 def _scan_one(ticker: str, mode: str, settings: dict) -> ScanResult:
     if mode == "long_term":
-        return _to_long_term_scan_result(analyze_long_term(ticker, cache=_history_cache))
+        return _to_long_term_scan_result(analyze_long_term(ticker, cache=history_cache))
 
     interval, period = (INTERVAL, PERIOD) if mode == "intraday" else (SWING_INTERVAL, SWING_PERIOD)
-    snap = get_scan_snapshot(ticker, interval=interval, period=period, cache=_history_cache)
+    snap = get_scan_snapshot(ticker, interval=interval, period=period, cache=history_cache)
     if snap.error:
         return ScanResult(ticker=ticker, mode=mode, error=snap.error)
 

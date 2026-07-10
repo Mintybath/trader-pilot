@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Query
 import config
 from analysis.engine import analyze
 from scanner.beginner import explain_like_new, learn_section, trade_plan_checklist
-from scanner.engine import SWING_INTERVAL, SWING_PERIOD, scan_universe, to_scan_result
+from scanner.engine import SWING_INTERVAL, SWING_PERIOD, history_cache, scan_universe, to_scan_result
 from scanner.filters import STRATEGY_FILTERS, validate_filters
 from scanner.long_term import analyze_long_term
 from scanner.snapshot import get_scan_snapshot
@@ -131,11 +131,15 @@ def ticker_detail(ticker: str, mode: Mode = "intraday", conn: sqlite3.Connection
         raise ValueError(f"invalid ticker format: {ticker!r}")
 
     if mode == "long_term":
-        lt = analyze_long_term(ticker)
+        lt = analyze_long_term(ticker, cache=history_cache)
         return {"mode": "long_term", "detail": serialize_long_term_result(lt)}
 
     interval, period = (config.INTERVAL, config.PERIOD) if mode == "intraday" else (SWING_INTERVAL, SWING_PERIOD)
-    snap = get_scan_snapshot(ticker, interval=interval, period=period)
+    # Reuses the SAME shared CandleCache scan_universe() fills -- clicking
+    # into a card that was just scanned must not trigger a second live
+    # fetch for the ticker/interval seconds later (wasteful, and a real
+    # way to trip Yahoo's free-tier rate limit needlessly).
+    snap = get_scan_snapshot(ticker, interval=interval, period=period, cache=history_cache)
     if snap.error:
         return {"mode": mode, "detail": {"ticker": ticker, "error": snap.error}}
 

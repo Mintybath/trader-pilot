@@ -72,6 +72,17 @@ export const api = {
   analyticsDistribution: () => get('/api/v1/analytics/distribution'),
   analyticsBreakdown: () => get('/api/v1/analytics/breakdown'),
 
+  scannerDashboard: () => get('/api/v1/scanner/dashboard'),
+  scannerFilters: () => get('/api/v1/scanner/filters'),
+  scannerScan: (mode, filters = []) => {
+    const qs = filters.map((f) => `filters=${enc(f)}`).join('&')
+    return get(`/api/v1/scanner/${mode}${qs ? `?${qs}` : ''}`)
+  },
+  scannerDetail: (ticker, mode = 'intraday') => get(`/api/v1/scanner/${enc(ticker)}?mode=${enc(mode)}`),
+  scannerUniverse: () => get('/api/v1/scanner/universe'),
+  addToScannerUniverse: (ticker) => request(`/api/v1/scanner/universe/${enc(ticker)}`, { method: 'POST' }),
+  removeFromScannerUniverse: (ticker) => request(`/api/v1/scanner/universe/${enc(ticker)}`, { method: 'DELETE' }),
+
   positionSize: (body) => send('POST', '/api/v1/risk/position-size', body),
   riskStatus: () => get('/api/v1/risk/status'),
 

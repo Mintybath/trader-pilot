@@ -11,7 +11,8 @@ import { isMarketOpen } from '../lib/marketClock'
 import SymbolSearch from '../ui/SymbolSearch'
 
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: '◈' },
+  { to: '/', label: 'Market Scanner', icon: '⚡' },
+  { to: '/dashboard', label: 'Dashboard', icon: '◈' },
   { to: '/market', label: 'Market Overview', icon: '◎' },
   { to: '/watchlist', label: 'Watchlist', icon: '☰' },
   { to: '/analysis', label: 'Trade Analysis', icon: '⌖' },

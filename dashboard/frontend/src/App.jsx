@@ -10,6 +10,8 @@ import { SkeletonCard } from './ui/primitives'
 import { useQuery } from './lib/query'
 import { api } from './lib/api'
 
+const MarketScanner = lazy(() => import('./pages/MarketScanner'))
+const ScannerDetail = lazy(() => import('./pages/ScannerDetail'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const MarketOverview = lazy(() => import('./pages/MarketOverview'))
 const Watchlist = lazy(() => import('./pages/Watchlist'))
@@ -70,7 +72,9 @@ export default function App() {
             </OnboardingGate>
           }
         >
-          <Route path="/" element={<Page><Dashboard /></Page>} />
+          <Route path="/" element={<Page><MarketScanner /></Page>} />
+          <Route path="/scanner/:ticker" element={<Page><ScannerDetail /></Page>} />
+          <Route path="/dashboard" element={<Page><Dashboard /></Page>} />
           <Route path="/market" element={<Page><MarketOverview /></Page>} />
           <Route path="/watchlist" element={<Page><Watchlist /></Page>} />
           <Route path="/analysis" element={<Page><TradeAnalysis /></Page>} />
