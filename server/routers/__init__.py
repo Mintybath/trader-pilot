@@ -10,6 +10,7 @@ from server.routers import (
     market,
     meta,
     risk,
+    scanner,
     settings,
     symbols,
     watchlist,
@@ -26,4 +27,5 @@ ALL = [
     analytics.router,
     risk.router,
     settings.router,
+    scanner.router,
 ]

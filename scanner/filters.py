@@ -13,6 +13,7 @@ scanner/engine.py.
 STRATEGY_FILTERS = (
     "Momentum",
     "Breakout",
+    "Reversal",
     "Pullback",
     "Trend Following",
     "Mean Reversion",

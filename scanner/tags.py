@@ -99,6 +99,12 @@ def derive_tags(result: AnalysisResult, quote: Quote | None = None) -> set[str]:
         last_event = events[-1]
         if last_event["event"] == "BOS" and vol_ratio is not None and vol_ratio > VOLUME_SPIKE_MULTIPLIER:
             tags.add("Breakout")
+        elif last_event["event"] == "CHOCH":
+            # structure_ext/bos_choch.py's own definition of a change of
+            # character IS "the first objective hint the trend may be
+            # turning" -- reusing that exact vocabulary rather than
+            # inventing a separate "reversal" detector.
+            tags.add("Reversal")
 
     if bb_pct_b is not None and (bb_pct_b > 1.0 or bb_pct_b < 0.0):
         tags.add("Mean Reversion")

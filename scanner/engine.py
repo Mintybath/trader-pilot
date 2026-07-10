@@ -75,6 +75,8 @@ class ScanResult:
     confidence: int = 0
     holding_time: dict | None = None
     invalidation: str | None = None
+    vol_ratio: float | None = None  # raw per-candle volume ratio, for "Most Active" sorting
+    relative_volume: float | None = None  # raw session RVOL, for "Highest Relative Volume" sorting
     volume_confirmation: str | None = None
     vwap_status: str | None = None
     trend_status: str | None = None
@@ -142,6 +144,8 @@ def to_scan_result(result: AnalysisResult, mode: str, quote: Quote | None) -> Sc
         confidence=conf.confidence,
         holding_time=result.holding_time,
         invalidation=result.invalidation_list[0] if result.invalidation_list else None,
+        vol_ratio=_last(result.enriched_df, "vol_ratio"),
+        relative_volume=(result.facts or {}).get("relative_volume"),
         volume_confirmation=status["volume_confirmation"],
         vwap_status=status["vwap_status"],
         trend_status=result.snapshot.trend if result.snapshot else None,

@@ -232,3 +232,65 @@ def serialize_analysis(result) -> dict:
             },
         }
     )
+
+
+# ---------------------------------------------------------------------------
+# Scanner serialization: scanner.engine.ScanResult / scanner.long_term.
+# LongTermResult -> JSON. Same rule as above: pure formatting, no decisions.
+# ---------------------------------------------------------------------------
+
+
+def serialize_scan_result(r) -> dict:
+    """scanner.engine.ScanResult -> one opportunity card's worth of JSON."""
+    if r.error:
+        return {"ticker": r.ticker, "mode": r.mode, "error": r.error}
+    return _clean(
+        {
+            "ticker": r.ticker,
+            "mode": r.mode,
+            "error": None,
+            "score": r.score,
+            "label": r.label,
+            "verdict": r.verdict,
+            "current_price": safe_float(r.current_price),
+            "entry": safe_float(r.entry),
+            "stop": safe_float(r.stop),
+            "stop_basis": r.stop_basis,
+            "targets": r.targets,
+            "risk_reward": safe_float(r.risk_reward),
+            "confidence": r.confidence,
+            "holding_time": r.holding_time,
+            "invalidation": r.invalidation,
+            "vol_ratio": safe_float(r.vol_ratio),
+            "relative_volume": safe_float(r.relative_volume),
+            "volume_confirmation": r.volume_confirmation,
+            "vwap_status": r.vwap_status,
+            "trend_status": r.trend_status,
+            "momentum_status": r.momentum_status,
+            "reason_summary": r.reason_summary,
+            "tags": r.tags,
+        }
+    )
+
+
+def serialize_long_term_result(lt) -> dict:
+    """scanner.long_term.LongTermResult -> JSON."""
+    if lt.error:
+        return {"ticker": lt.ticker, "error": lt.error}
+    return _clean(
+        {
+            "ticker": lt.ticker,
+            "error": None,
+            "current_price": safe_float(lt.current_price),
+            "trend": lt.trend,
+            "support": lt.support,
+            "resistance": lt.resistance,
+            "accumulation_zone": lt.accumulation_zone,
+            "thesis_points": lt.thesis_points,
+            "risk_factors": lt.risk_factors,
+            "holding_horizon": lt.holding_horizon,
+            "exit_zones": lt.exit_zones,
+            "position_scaling": lt.position_scaling,
+            "candle_ts": lt.candle_ts,
+        }
+    )
