@@ -25,6 +25,7 @@ from analysis.trade_plan import build_targets
 from config import ADX_CHOP_THRESHOLD, EMA_LONG_PERIOD
 from indicators_ext.ema import ema_long
 from indicators_ext.registry import enrich
+from market_data.cache import CandleCache
 from market_data.registry import get_provider
 from pipeline import FetchError, build_indicators
 from structure.levels import nearest_levels
@@ -140,9 +141,19 @@ def _evidence(df: pd.DataFrame, trend: str) -> tuple[list[str], list[str]]:
     return thesis, risk
 
 
-def analyze_long_term(ticker: str) -> LongTermResult:
+def analyze_long_term(ticker: str, cache: CandleCache | None = None) -> LongTermResult:
+    """`cache`, when provided, makes the daily fetch candle-boundary-aware
+    (a new daily candle only closes once a day) -- see get_scan_snapshot's
+    docstring for the same pattern."""
     try:
-        raw = get_provider().get_history(ticker, interval=LONG_TERM_INTERVAL, period=LONG_TERM_PERIOD)
+        if cache is not None:
+            raw = cache.get_or_refresh(
+                ticker,
+                LONG_TERM_INTERVAL,
+                lambda: get_provider().get_history(ticker, interval=LONG_TERM_INTERVAL, period=LONG_TERM_PERIOD),
+            )
+        else:
+            raw = get_provider().get_history(ticker, interval=LONG_TERM_INTERVAL, period=LONG_TERM_PERIOD)
     except FetchError as e:
         return LongTermResult(ticker=ticker, error=f"could not fetch daily data ({e})")
 

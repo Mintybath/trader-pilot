@@ -22,6 +22,7 @@ was migrated in the market-data-layer redesign.
 """
 
 from pipeline import FetchError, TickerSnapshot, build_indicators
+from market_data.cache import CandleCache
 from market_data.registry import get_provider
 from signals.explain import GlossaryTracker, explain
 from signals.rules import evaluate
@@ -29,16 +30,29 @@ from structure.levels import nearest_levels
 from structure.swings import classify_trend
 
 
-def get_scan_snapshot(ticker: str, interval: str, period: str) -> TickerSnapshot:
+def get_scan_snapshot(
+    ticker: str, interval: str, period: str, cache: CandleCache | None = None
+) -> TickerSnapshot:
     """
     Read-only equivalent of pipeline.get_ticker_snapshot() for one ticker
     at an arbitrary interval/period, with no journal side effects at all.
     `closed_trades`/`trade_actions`/`already_logged`/`newly_logged`/
     `stop_target` are left at their TickerSnapshot defaults (empty/False/
     None) since there is no open-trade evaluation or signal logging here.
+
+    `cache`, when provided (scanner/engine.py passes its shared instance
+    during a scan), makes the fetch candle-boundary-aware -- scanning the
+    same ticker repeatedly within one candle window reuses the cached
+    history instead of re-fetching. Omitting it (the default, used by
+    ad-hoc/test calls) fetches directly every time.
     """
     try:
-        raw = get_provider().get_history(ticker, interval=interval, period=period)
+        if cache is not None:
+            raw = cache.get_or_refresh(
+                ticker, interval, lambda: get_provider().get_history(ticker, interval=interval, period=period)
+            )
+        else:
+            raw = get_provider().get_history(ticker, interval=interval, period=period)
     except FetchError as e:
         return TickerSnapshot(ticker=ticker, error=f"could not fetch data ({e})")
 
