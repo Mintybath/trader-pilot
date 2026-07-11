@@ -56,6 +56,7 @@ export const api = {
     send('PATCH', `/api/v1/watchlists/${id}/items/${enc(ticker)}/pin`, { pinned }),
 
   overview: () => get('/api/v1/market/overview'),
+  marketRegime: () => get('/api/v1/market/regime'),
   analysis: (ticker) => get(`/api/v1/analysis/${enc(ticker)}`),
   analysisHistory: (ticker) => get(`/api/v1/analysis/${enc(ticker)}/history`),
   candles: (ticker, { interval = '15m', sessions = 1 } = {}) =>

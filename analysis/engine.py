@@ -31,6 +31,7 @@ from indicators_ext.registry import enrich, session_facts
 from patterns.candlesticks import candlestick_patterns
 from patterns.chart_patterns import chart_patterns
 from pipeline import TickerSnapshot
+from regime.classifier import RegimeResult
 from risk.management import management_plan
 from risk.position import position_size
 from risk.stops import stop_candidates
@@ -105,7 +106,11 @@ def _enriched_and_derived(ticker: str, interval: str, df: pd.DataFrame) -> tuple
 
 
 def analyze(
-    conn, snapshot: TickerSnapshot, settings: dict | None = None, interval: str = config.INTERVAL
+    conn,
+    snapshot: TickerSnapshot,
+    settings: dict | None = None,
+    interval: str = config.INTERVAL,
+    regime: RegimeResult | None = None,
 ) -> AnalysisResult:
     """
     Full analysis from an already-fetched TickerSnapshot (callers get one
@@ -118,6 +123,15 @@ def analyze(
     a different timeframe (e.g. the market scanner's swing/daily mode)
     must pass the real one so the enrichment memo and holding-time math
     don't mix up two intervals for the same ticker.
+
+    `regime` is TraderPilot's market-wide regime.engine.get_regime() read,
+    computed ONCE per request by the caller (which has a real db
+    connection) and passed in as plain data -- deliberately NOT fetched
+    here, since `conn` is sometimes None on the scanner's read-only path
+    (see scanner/engine.py's own comment on why `conn=None` is
+    intentional there) and regime detection's universe-breadth proxy needs
+    a real connection to read the scanner universe. Absent, evidence
+    collection simply contributes no market_context evidence.
     """
     if snapshot.error:
         return AnalysisResult(ticker=snapshot.ticker, error=snapshot.error)
@@ -130,7 +144,9 @@ def analyze(
     enriched, derived = _enriched_and_derived(snapshot.ticker, interval, df)
     facts, structure = derived["facts"], derived["structure"]
 
-    evidence = collect_evidence(enriched, snapshot.trend, facts, structure, derived["pattern_hits"] + derived["candle_hits"])
+    evidence = collect_evidence(
+        enriched, snapshot.trend, facts, structure, derived["pattern_hits"] + derived["candle_hits"], regime=regime
+    )
     last = enriched.iloc[-1]
     adx_value = float(last["adx"]) if pd.notna(last.get("adx")) else None
     conf = decide(snapshot.rule_result.signal, evidence, adx_value, facts.get("relative_volume"))

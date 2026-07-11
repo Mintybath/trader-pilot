@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Query
 
 import config
 from analysis.engine import analyze
+from regime.engine import get_regime
 from scanner.beginner import explain_like_new, learn_section, trade_plan_checklist
 from scanner.engine import SWING_INTERVAL, SWING_PERIOD, history_cache, scan_universe, to_scan_result
 from scanner.filters import STRATEGY_FILTERS, validate_filters
@@ -64,7 +65,8 @@ def remove_universe_ticker(ticker: str, conn: sqlite3.Connection = Depends(get_d
 def _run_scan(conn: sqlite3.Connection, mode: str, filters: set[str]):
     settings = get_settings(conn)
     tickers = get_scan_universe(conn)
-    return scan_universe(tickers, mode, settings, filters=filters or None)
+    regime = get_regime(conn)
+    return scan_universe(tickers, mode, settings, filters=filters or None, regime=regime)
 
 
 @router.get("/intraday")
@@ -96,9 +98,10 @@ def dashboard(conn: sqlite3.Connection = Depends(get_db)):
     """
     settings = get_settings(conn)
     tickers = get_scan_universe(conn)
+    regime = get_regime(conn)
 
-    intraday_results = scan_universe(tickers, "intraday", settings)
-    swing_results = scan_universe(tickers, "swing", settings)
+    intraday_results = scan_universe(tickers, "intraday", settings, regime=regime)
+    swing_results = scan_universe(tickers, "swing", settings, regime=regime)
     long_term_results = scan_universe(tickers, "long_term", settings)
 
     clean_intraday = [r for r in intraday_results if not r.error]
@@ -144,7 +147,7 @@ def ticker_detail(ticker: str, mode: Mode = "intraday", conn: sqlite3.Connection
         return {"mode": mode, "detail": {"ticker": ticker, "error": snap.error}}
 
     settings = get_settings(conn)
-    result = analyze(None, snap, settings=settings, interval=interval)
+    result = analyze(None, snap, settings=settings, interval=interval, regime=get_regime(conn))
     scan_result = to_scan_result(result, mode, quote=None)
 
     return {

@@ -294,3 +294,25 @@ def serialize_long_term_result(lt) -> dict:
             "candle_ts": lt.candle_ts,
         }
     )
+
+
+def serialize_regime(regime) -> dict:
+    """regime.classifier.RegimeResult -> JSON."""
+    return _clean(
+        {
+            "direction_label": regime.direction_label,
+            "volatility_label": regime.volatility_label,
+            "day_type_label": regime.day_type_label,
+            "direction_reasons": regime.direction_reasons,
+            "volatility_reasons": regime.volatility_reasons,
+            "day_type_reasons": regime.day_type_reasons,
+            "suggested_strategies": regime.suggested_strategies,
+            "caution_strategies": regime.caution_strategies,
+            "universe_breadth": safe_float(regime.universe_breadth),
+            "vix_value": safe_float(regime.vix_value),
+            "nifty_trend": regime.nifty_trend,
+            "banknifty_trend": regime.banknifty_trend,
+            "adx_nifty": safe_float(regime.adx_nifty),
+            "error": regime.error,
+        }
+    )

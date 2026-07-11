@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { useQuery } from '../lib/query'
 import OpportunityCard from '../ui/OpportunityCard'
 import FilterBar from '../ui/FilterBar'
+import RegimeBanner from '../ui/RegimeBanner'
 import { EmptyState, ErrorState, FreshnessBadge, GlassCard, Skeleton } from '../ui/primitives'
 
 const MODES = [
@@ -83,6 +84,8 @@ export default function MarketScanner() {
           not a guarantee of future market performance.
         </p>
       </div>
+
+      <RegimeBanner />
 
       {dashboard.error ? <ErrorState error={dashboard.error} onRetry={dashboard.refresh} /> : null}
 

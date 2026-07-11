@@ -30,10 +30,12 @@ from config import (
     CONFIDENCE_MODERATE,
     CONFLUENCE_FAMILY_CAP,
     NO_TRADE_RVOL,
+    REGIME_BREADTH_SIGNIFICANT_PCT,
     VOLUME_SPIKE_MULTIPLIER,
 )
+from regime.classifier import RegimeResult
 
-FAMILIES = ("momentum", "trend", "volume", "volatility", "structure", "patterns")
+FAMILIES = ("momentum", "trend", "volume", "volatility", "structure", "patterns", "market_context")
 
 BULL, BEAR, NEUTRAL = 1, -1, 0
 
@@ -71,6 +73,7 @@ def collect_evidence(
     facts: dict,
     structure: dict,
     pattern_hits: list[dict],
+    regime: RegimeResult | None = None,
 ) -> list[Evidence]:
     """
     Read the last candle of the enriched DataFrame plus the structure/
@@ -79,6 +82,15 @@ def collect_evidence(
 
     `structure` is analysis/engine.py's dict: {"labels", "events",
     "liquidity", "order_blocks", "fvgs", "zones", "trendlines"}.
+
+    `regime` (regime.engine.get_regime(), appended last and keyword-
+    defaulted so no existing positional caller breaks) is TraderPilot's
+    market-wide "what kind of day is this" read, shared across every
+    ticker analysis -- when present and error-free it contributes 1-2
+    `market_context` evidence items comparing THIS ticker's own trend
+    against the broader regime. Absent or errored, it silently contributes
+    nothing (same graceful-degradation convention as every other optional
+    input here).
     """
     last = df.iloc[-1]
     prev = df.iloc[-2] if len(df) >= 2 else last
@@ -308,6 +320,37 @@ def collect_evidence(
         anchor = hit.get("time") or (hit["swings"][0]["time"] if hit.get("swings") else "")
         add(f"pattern_{hit['pattern']}", "patterns", direction, 0.8,
             f"A {label} has formed ({anchor}) -- a {hit['direction']} pattern by its textbook definition.")
+
+    # ---- market context (regime) ------------------------------------------------
+    if regime is not None and not regime.error:
+        bullish_regime = regime.direction_label in ("Strong Bull Trend", "Weak Bull Trend")
+        bearish_regime = regime.direction_label in ("Strong Bear Trend", "Weak Bear Trend")
+        strong_regime = regime.direction_label.startswith("Strong")
+        regime_weight = 1.0 if strong_regime else 0.6
+        backdrop = f"NIFTY: {regime.nifty_trend}, BANKNIFTY: {regime.banknifty_trend}"
+
+        if bullish_regime and trend == "uptrend":
+            add("regime_direction", "market_context", BULL, regime_weight,
+                f"Today's market regime is {regime.direction_label} ({backdrop}) -- this stock's own uptrend aligns with it.")
+        elif bearish_regime and trend == "downtrend":
+            add("regime_direction", "market_context", BEAR, regime_weight,
+                f"Today's market regime is {regime.direction_label} ({backdrop}) -- this stock's own downtrend aligns with it.")
+        elif bullish_regime and trend == "downtrend":
+            add("regime_direction", "market_context", NEUTRAL, 0.8,
+                f"Today's market regime is {regime.direction_label} ({backdrop}) but this stock is trending down -- swimming against the broader market.")
+        elif bearish_regime and trend == "uptrend":
+            add("regime_direction", "market_context", NEUTRAL, 0.8,
+                f"Today's market regime is {regime.direction_label} ({backdrop}) but this stock is trending up -- swimming against the broader market.")
+        # Range Bound contributes no directional evidence -- there's nothing
+        # for a single stock's trend to agree or disagree with.
+
+        if regime.universe_breadth is not None:
+            if regime.universe_breadth >= REGIME_BREADTH_SIGNIFICANT_PCT:
+                add("regime_breadth", "market_context", BULL, 0.5,
+                    f"Universe breadth is {regime.universe_breadth:+.0f} -- more of today's scanned universe is trending up than down.")
+            elif regime.universe_breadth <= -REGIME_BREADTH_SIGNIFICANT_PCT:
+                add("regime_breadth", "market_context", BEAR, 0.5,
+                    f"Universe breadth is {regime.universe_breadth:+.0f} -- more of today's scanned universe is trending down than up.")
 
     return items
 

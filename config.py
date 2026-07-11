@@ -288,3 +288,49 @@ SCANNER_MID_CAP_MIN_INR = 5_000 * 10**7  # >= ~5,000 Cr, below large-cap
 # applied at the whole-universe level so concurrent dashboard loads share
 # one scan instead of each triggering their own.
 SCANNER_RESULT_TTL_SECONDS = 45
+
+# --- Market Regime Detection (regime/) --------------------------------------
+
+BANKNIFTY_TICKER = "^NSEBANK"
+VIX_TICKER = "^INDIAVIX"
+
+# India VIX bands used to classify today's volatility regime. These are a
+# reasonable, commonly-cited split (VIX has historically spent most of its
+# time in the low-teens), NOT an official NSE/exchange-defined threshold --
+# documented as a judgment call, the same honesty precedent
+# SCANNER_LARGE_CAP_MIN_INR's fixed-cutoff approximation already set.
+VIX_LOW_MAX = 13.0  # at/below this = "Low" volatility
+VIX_ELEVATED_MAX = 25.0  # above this = "High" volatility; between the two = "Normal"
+
+# ADX at/above this (well above ADX_CHOP_THRESHOLD, which only asks "is
+# there a trend at all") marks a *strong* trend day for regime
+# classification, vs. a "weak" one that clears the chop bar but isn't
+# emphatic.
+REGIME_ADX_STRONG_THRESHOLD = 30
+
+# Window (minutes) after the session open used to measure "opening
+# strength" -- the % move from session open to price at the end of this
+# window, and whether price later reverses back through that opening range
+# (the Trend Day / Mean Reversion Day distinction).
+REGIME_OPENING_WINDOW_MINUTES = 30
+
+# The opening move must reach at least this % magnitude to be classified as
+# a "strong open" at all (Trend Day or Mean Reversion Day); below this, the
+# day type is reported as "Undetermined" rather than forcing a call on a
+# move too small to mean anything.
+REGIME_OPENING_STRENGTH_THRESHOLD = 0.003  # 0.3%
+
+# How often the whole-market regime read is allowed to recompute. Set well
+# above DASHBOARD_REFRESH_SECONDS because a regime read includes a full
+# universe pass (for the breadth proxy) -- recomputing it on every single
+# ticker analysis would be wasteful; "what kind of day is it" also doesn't
+# meaningfully change candle-to-candle the way a single ticker's price does.
+REGIME_RESULT_TTL_SECONDS = 300
+
+# Universe breadth (% of the scanned universe trending up minus % trending
+# down) beyond this magnitude counts as directional evidence in the
+# confluence engine's market_context family -- this is an approximation of
+# NSE-wide advance/decline breadth computed from TraderPilot's OWN scanned
+# universe (not the real exchange, which has no free data feed for it), and
+# is labeled "universe breadth" everywhere for that reason.
+REGIME_BREADTH_SIGNIFICANT_PCT = 20.0

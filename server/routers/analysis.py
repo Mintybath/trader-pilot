@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 
 import config
 from analysis.engine import analyze, audit_payload
+from regime.engine import get_regime
 from server.deps import get_db, snapshot_cache
 from server.errors import NotFoundError
 from server.serializers import serialize_analysis
@@ -28,7 +29,7 @@ def full_analysis(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
         )
 
     snapshot = snapshot_cache.get_ticker_snapshot(conn, ticker, GlossaryTracker())
-    result = analyze(conn, snapshot, settings=get_settings(conn))
+    result = analyze(conn, snapshot, settings=get_settings(conn), regime=get_regime(conn))
 
     if result.error is None:
         record_analysis(

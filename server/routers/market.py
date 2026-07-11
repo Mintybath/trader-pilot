@@ -7,8 +7,9 @@ import sqlite3
 from fastapi import APIRouter, Depends
 
 import config
+from regime.engine import get_regime
 from server.deps import get_db, snapshot_cache
-from server.serializers import serialize_index_snapshot, serialize_rule_result, safe_float
+from server.serializers import serialize_index_snapshot, serialize_regime, serialize_rule_result, safe_float
 from signals.explain import GlossaryTracker
 from userdata.store import get_watchlist
 
@@ -46,3 +47,11 @@ def overview(conn: sqlite3.Connection = Depends(get_db)):
     minis = [_mini(snapshot_cache.get_ticker_snapshot(conn, t, GlossaryTracker())) for t in tickers]
 
     return {"index": serialize_index_snapshot(index_snap), "tickers": minis}
+
+
+@router.get("/regime")
+def regime(conn: sqlite3.Connection = Depends(get_db)):
+    """Today's market-wide regime read (direction/volatility/day-type,
+    reasoning, and suggested strategies) -- cached process-wide for
+    config.REGIME_RESULT_TTL_SECONDS regardless of request volume."""
+    return serialize_regime(get_regime(conn))

@@ -33,6 +33,7 @@ from dashboard.cache import TTLCache
 from market_data.cache import CandleCache
 from market_data.registry import get_provider
 from market_data.types import Quote
+from regime.classifier import RegimeResult
 from scanner.filters import matches
 from scanner.long_term import LongTermResult, analyze_long_term
 from scanner.scoring import label_for_score, opportunity_score
@@ -177,7 +178,7 @@ def _to_long_term_scan_result(lt: LongTermResult) -> ScanResult:
     )
 
 
-def _scan_one(ticker: str, mode: str, settings: dict) -> ScanResult:
+def _scan_one(ticker: str, mode: str, settings: dict, regime: RegimeResult | None) -> ScanResult:
     if mode == "long_term":
         return _to_long_term_scan_result(analyze_long_term(ticker, cache=history_cache))
 
@@ -192,13 +193,21 @@ def _scan_one(ticker: str, mode: str, settings: dict) -> ScanResult:
     # makes analyze() touch the db, this fails loudly with an
     # AttributeError instead of silently writing through the wrong
     # connection -- the scanner must never get anywhere near db writes.
-    result = analyze(None, snap, settings=settings, interval=interval)
+    # `regime` is plain, already-computed data (regime.engine.get_regime()
+    # called once by the router, which has a real connection) -- this
+    # worker never fetches or caches it itself, keeping the scanner's
+    # conn-free guarantee intact.
+    result = analyze(None, snap, settings=settings, interval=interval, regime=regime)
     quote = _cached_quote(ticker)
     return to_scan_result(result, mode, quote)
 
 
 def scan_universe(
-    tickers: list[str], mode: str, settings: dict, filters: set[str] | None = None
+    tickers: list[str],
+    mode: str,
+    settings: dict,
+    filters: set[str] | None = None,
+    regime: RegimeResult | None = None,
 ) -> list[ScanResult]:
     """
     Concurrently scans `tickers` in `mode` ("intraday" | "swing" |
@@ -206,10 +215,15 @@ def scan_universe(
     scanner/filters.py), and returns results sorted by score descending --
     strongest setups first. A ticker that errors (bad symbol, fetch
     failure) is excluded from filtered results but never crashes the scan.
+
+    `regime` (optional) is threaded through unchanged to every ticker's
+    analyze() call so market_context evidence reflects the SAME market-wide
+    read for the whole scan -- computed once by the caller, never refetched
+    per ticker here.
     """
     results: list[ScanResult] = []
     with ThreadPoolExecutor(max_workers=SCANNER_CONCURRENCY) as pool:
-        futures = {pool.submit(_scan_one, ticker, mode, settings): ticker for ticker in tickers}
+        futures = {pool.submit(_scan_one, ticker, mode, settings, regime): ticker for ticker in tickers}
         for future in as_completed(futures):
             ticker = futures[future]
             try:
