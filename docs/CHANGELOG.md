@@ -1,0 +1,52 @@
+# Changelog
+
+TraderPilot AI's build history, grouped by development phase. Each entry reflects an actual commit in the project's git history — nothing here is a forward-looking promise (see [ROADMAP-style future ideas in USER_GUIDE.md § Feature Reference](USER_GUIDE.md#feature-reference) for anything not yet built).
+
+## Market Regime Detection (2026-07-11)
+
+Phase 1 of the "Elite Advisor v2" initiative — a market-wide regime read shared across every ticker analysis, feeding a new `market_context` evidence family in the confluence engine.
+
+- **`regime/` package** — `classifier.py` (pure, three-orthogonal-axis classification: direction/volatility/day-type, each with plain-English reasoning), `inputs.py` (VIX level, opening-session strength, universe breadth — pure derivations, no network), `engine.py` (the one file that fetches NIFTY/BANKNIFTY/India VIX and computes universe breadth via the Scanner's own read-only snapshot path, cached 5 minutes process-wide).
+- **`analysis/confluence.py`** — added `market_context` as a seventh evidence family, capped by the existing per-family mechanism; `collect_evidence()` gained an appended, keyword-defaulted `regime` parameter so no existing caller broke.
+- **Regime threaded through as data, never fetched inside `analyze()`** — computed once per HTTP request by the router (which has a real database connection) and passed down through `scan_universe()`/`_scan_one()` as plain data, preserving the Scanner's structural guarantee that its analysis path never touches the database.
+- **`GET /api/v1/market/regime`** — the new endpoint; a regime banner now sits at the top of the Market Scanner homepage.
+- **36 new deterministic tests** (`tests/test_regime.py`) covering the classifier, the derivation functions, and the confluence integration — zero network dependency, matching this project's established testing convention.
+
+## Market Scanner & Trade Copilot (2026-07-10)
+
+Added a universe-wide opportunity scanner as a new landing page, plus the beginner-facing explanation layer that supports it.
+
+- **`scanner/` test suite** — 32 deterministic tests, zero network dependency.
+- **Frontend: Market Scanner landing page** — the new application home page, with curated opportunity sections and a filterable full-universe browser.
+- **`server/routers/scanner.py`** — the full Market Scanner API (`/api/v1/scanner/*`).
+- **`scanner/engine.py` + `filters.py`** — concurrent scan orchestration (`ThreadPoolExecutor`) and AND-semantics strategy-tag filtering.
+- **`scanner/long_term.py` + `beginner.py`** — the daily investment-thesis analysis mode and the plain-English "Explain Like I'm New" / trade-plan-checklist / "Learn" content layer.
+- **`scanner/` core** — the curated default universe (`universe_seed.py`), the read-only scan snapshot path (`snapshot.py`, structurally unable to write to the journal), opportunity scoring (`scoring.py`), and strategy tags (`tags.py`).
+- **Fix: `analysis/engine.py` interval hardcoding** — a prerequisite fix so the same ticker could be safely analyzed at two different intervals (15m intraday vs. daily swing/long-term) within the same running process without one interval's cached result leaking into the other.
+
+## Market Data Layer Redesign (2026-07-10)
+
+Replaced the single-hardcoded-ticker, single-provider assumption baked into the original dashboard with a proper abstraction layer, without touching the trading engine at all.
+
+- **Redesign market data layer** — a `MarketDataProvider` abstraction (`market_data/provider.py`), the `YahooProvider` implementation, global symbol search, a multi-watchlist system (Default / Favorites / Scanner Universe / user-created lists, all backed by the same schema), and candle-boundary-aware caching (`CandleCache`) that refetches only when a real new candle should exist rather than on a flat timer.
+
+## TraderPilot AI — the web platform build (2026-07-09 to 2026-07-10)
+
+Grew the original CLI tool into a full local web application, in nine phases, without modifying any of the original CLI/pipeline/indicator/signal/journal logic.
+
+- **Phase 9: Hardening** — onboarding transition-animation fix, README for TraderPilot AI, verified live end-to-end.
+- **Phases 6–8: Frontend** — the full design system, application shell, all 8 original pages (Dashboard, Market Overview, Watchlist, Trade Analysis, Journal, Analytics, Settings, Help), and the 8-step animated onboarding flow.
+- **Phase 5: Full `/api/v1` surface** — the complete versioned REST API, plus the `analytics/` package (summary, equity curve, calendar, distribution, breakdown).
+- **Phase 4: Analysis engine** — the confluence scoring engine, deterministic narrative generation, trade planning (`analysis/`), the risk package (`risk/`), and the additive `userdata` SQLite store.
+- **Phase 3: Market structure & patterns** — `structure_ext/` (swing-point labeling, Break of Structure/Change of Character, liquidity zones, order blocks, fair value gaps, supply/demand zones, trendlines) and `patterns/` (candlestick and chart pattern detection).
+- **Phase 2: Extended indicators** — `indicators_ext/`, 18 additional indicators plus a registry, each tested against hand-computed analytic values.
+- **Phase 1: FastAPI server** — replaced the original Flask dashboard with FastAPI, at full route parity, adding a Content-Security-Policy, security headers, and a static-file path-traversal guard.
+- **Baseline** — the existing Trader Pilot CLI and Flask dashboard, as they stood before the TraderPilot AI build began. This is the pre-existing tool the entire project above was built on top of.
+
+## Original Trader Pilot CLI (pre-existing baseline)
+
+The foundation everything above extends. A local, zero-cost command-line tool (`python cli.py report`) for testing a small, explicit rule-based BUY/SELL/WAIT signal system on paper, using free ~15–20-minute-delayed NSE data via `yfinance`. Included: the five original indicators (RSI, MACD, SMA, VWAP, volume ratio), trend/support-resistance detection, the four-condition rule engine, plain-English explanation generation, a SQLite paper-trading journal, and an automated in-trade manager (breakeven moves, scale-outs) — all of which remain in the application, completely unmodified, today.
+
+---
+
+*This changelog is derived from the project's git commit history. For what's planned but not yet built, there is no roadmap document in this release — every capability described in [USER_GUIDE.md](USER_GUIDE.md) and [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) reflects the application exactly as it exists in the codebase today.*

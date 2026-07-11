@@ -1,0 +1,216 @@
+# Feature Reference
+
+Every implemented feature in TraderPilot AI, with its purpose, internal mechanics, inputs, outputs, limitations, and an example. Features are grouped by subsystem. For page-by-page UI documentation, see [USER_GUIDE.md § Complete Platform Tour](USER_GUIDE.md#complete-platform-tour).
+
+---
+
+## Market data
+
+### OHLCV candle fetching
+- **Purpose:** Retrieve Open/High/Low/Close/Volume price history for a ticker.
+- **How it works:** `data/fetch.py`'s `fetch_ohlcv()` validates the requested history period against Yahoo's documented per-interval limits *before* any network call, then calls `yfinance.Ticker(ticker).history(...)`.
+- **Inputs:** ticker symbol, interval (`15m` by default for the core engine), period (`60d` by default).
+- **Outputs:** a timestamped OHLCV table, tagged with each row's session date.
+- **Limitations:** 15–20 minute delay; intraday intervals under 1 hour capped at 60 days of history; 1-minute candles capped at 7 days.
+- **Example:** analyzing `RELIANCE.NS` on the Trade Analysis page triggers a fetch of its last 60 days of 15-minute candles.
+
+### Symbol search
+- **Purpose:** Find any tradable symbol by ticker or company name.
+- **How it works:** Calls Yahoo Finance's free, keyless fuzzy search endpoint via `yfinance.Search`.
+- **Inputs:** free-text query, result limit.
+- **Outputs:** a list of matching symbols with name, exchange, and asset type.
+- **Limitations:** Ranking is entirely Yahoo's own relevance score — it doesn't specially prefer NSE listings, so a differently-listed version of a company can outrank the intended NSE stock.
+- **Example:** typing "reliance" in the topbar search returns `RELIANCE.NS` among other matches.
+
+### Candle-boundary-aware caching
+- **Purpose:** Avoid refetching data more often than a new candle could exist, while staying responsive.
+- **How it works:** Computes the exact time the next candle for a given interval should close (from real NSE session hours) and only refetches after that point plus a short buffer.
+- **Inputs:** ticker, interval.
+- **Outputs:** cached or freshly-fetched data.
+- **Limitations:** No exchange holiday calendar — a holiday is treated as a trading day (safe failure: stale-but-correct data is served).
+- **Example:** scanning the same ticker twice within one 15-minute candle window returns the cached result instantly on the second scan.
+
+---
+
+## Watchlists
+
+### Personal watchlist ("Default")
+- **Purpose:** Track a curated set of tickers you personally follow.
+- **How it works:** A database-backed list, seeded once from `config.WATCHLIST` on first run, editable via the Watchlist page.
+- **Inputs:** ticker to add/remove, reorder actions.
+- **Outputs:** the Watchlist page's table, and the Dashboard/Market Overview's per-ticker cards.
+- **Limitations:** Separate from the Scanner Universe (below) — the two lists never sync automatically.
+- **Example:** adding `HDFCBANK.NS` here makes it appear on your Dashboard's signal grid.
+
+### Scanner Universe
+- **Purpose:** The (larger, curated) set of tickers the Market Scanner evaluates every scan.
+- **How it works:** A separate, protected watchlist (seeded from ~164 default NSE symbols spanning NIFTY 50, NIFTY Next 50, NIFTY Midcap 100, and major ETFs), editable via the Scanner API.
+- **Inputs:** ticker to add/remove.
+- **Outputs:** the pool of tickers every Market Scanner scan runs against.
+- **Limitations:** Cannot be deleted as a list (protected), though individual tickers can be added/removed freely.
+- **Example:** removing a ticker you're not interested in from the universe means it stops appearing in scan results, without affecting your personal watchlist.
+
+### Favorites
+- **Purpose:** A second protected, user-editable watchlist for flagging favorite symbols.
+- **How it works:** Same underlying multi-watchlist schema as Default and Scanner Universe.
+- **Limitations:** No dedicated management page exists in the current UI for this list — it's reachable via the API but not a distinct sidebar page.
+
+### Recently viewed
+- **Purpose:** Track tickers you've recently opened for analysis, regardless of which list (if any) they belong to.
+- **How it works:** Every visit to a ticker's Trade Analysis page records it, capped to a fixed recent count.
+- **Example:** searching for and opening `WIPRO.NS` once adds it to your recently-viewed list even if you never add it to any watchlist.
+
+---
+
+## Trading engine
+
+### Rule-based signal trigger
+- **Purpose:** Decide BUY, SELL, or WAIT for a ticker on its current candle.
+- **How it works:** Four AND-combined conditions per side (RSI fresh-cross, price vs. VWAP, elevated volume, MACD line vs. signal) — see [USER_GUIDE.md § Every Indicator](USER_GUIDE.md#every-indicator) for the exact thresholds.
+- **Inputs:** the latest computed indicator values for a candle.
+- **Outputs:** BUY, SELL, or WAIT; if BUY/SELL, a new row in the Journal.
+- **Limitations:** All four conditions must be true simultaneously — a near-miss on one condition produces no signal at all, with no partial credit.
+- **Example:** RSI crosses above 55, price is above VWAP, volume is 1.4× average, and MACD is bullish → a BUY signal fires and logs to the Journal.
+
+### Confluence scoring / confidence
+- **Purpose:** Express how much independent evidence agrees with a verdict.
+- **How it works:** Collects up to 24 pieces of evidence across six families (momentum, trend, volume, volatility, structure, patterns), caps each family's contribution, and computes confidence as the aligned share of the total capped score.
+- **Inputs:** the full extended-indicator/structure/pattern bundle for the current candle.
+- **Outputs:** a 0–100 confidence number and a high/moderate/low band.
+- **Limitations:** Never a probability of profit — purely a measure of evidence agreement. Only runs in the web app, not the plain CLI.
+- **Example:** a BUY with RSI, MACD, EMA alignment, ADX, and a bullish engulfing pattern all agreeing scores higher than a BUY where only the four rule-engine conditions technically fired.
+
+### NO_TRADE detection
+- **Purpose:** Explicitly flag when the market itself is too choppy/quiet to trust any setup.
+- **How it works:** When the rule engine returns WAIT, checks whether ADX is below 20 *and* relative volume is below 0.8× simultaneously; if so, upgrades the verdict to NO_TRADE.
+- **Limitations:** Only ever applies on top of a WAIT — never overrides an actual BUY/SELL trigger.
+- **Example:** a stock drifting sideways on thin volume shows NO_TRADE rather than a plain WAIT, explicitly telling you conditions aren't worth watching closely right now.
+
+### Trade plan generation
+- **Purpose:** Turn a verdict into a concrete, actionable plan.
+- **How it works:** Computes up to three targets from real support/resistance structure (falling back to R-multiple projections, explicitly flagged as non-structural, once real structure runs out), an ATR-based expected holding time, and a list of concrete invalidation conditions.
+- **Outputs:** entry, target ladder with per-target risk-reward, expected holding time, invalidation list.
+- **Limitations:** Holding time is explicitly labeled "a pace estimate, not a promise of arrival."
+
+### Deterministic narrative
+- **Purpose:** Explain a verdict in plain English.
+- **How it works:** Sorts the same Evidence objects used for scoring into reasons (agreeing), counter-arguments (disagreeing), and neutral observations — never generates new sentences.
+- **Limitations:** Cannot express anything beyond what's already been computed — this is a deliberate constraint, not a shortcoming.
+
+---
+
+## Market structure and pattern detection
+
+See [USER_GUIDE.md § Every Indicator](USER_GUIDE.md#every-indicator) and the Scanner/Trade Analysis pages' Structure and Patterns panels for full lists. All structure detectors (trend, support/resistance, Break of Structure/Change of Character, liquidity zones, order blocks, fair value gaps, supply/demand zones, trendlines) and pattern detectors (9 candlestick patterns, 11 chart patterns) are rule-based geometric/numeric tests over the same underlying confirmed swing-point sequence — never machine-learned.
+
+---
+
+## Risk management
+
+### Position sizing
+- **Purpose:** Compute how many shares a trade would use.
+- **How it works:** Fixed-fractional sizing — `min(risk budget ÷ stop distance, capital ÷ entry price)`, floored to a whole share count.
+- **Inputs:** capital, risk % per trade, entry price, stop price.
+- **Outputs:** share count, capital allocated, % of capital allocated.
+- **Limitations:** No margin/leverage modeling — position size is capped at what capital can outright afford.
+- **Example:** ₹100,000 capital, 1% risk, entry ₹500, stop ₹490 → risk budget ₹1,000 ÷ ₹10 stop distance = 100 shares (assuming affordable).
+
+### Stop-loss engine
+- **Purpose:** Recommend a defensible stop-loss price.
+- **How it works:** Computes four candidates (ATR-multiple, last swing, support/resistance, EMA), discards any on the wrong side of entry, and recommends the tightest one that still clears a volatility-based noise floor.
+- **Limitations:** If no candidate clears the noise floor, the nearest one is used anyway, explicitly flagged as not clearing it.
+
+### Target ladder & risk-reward
+- **Purpose:** Identify realistic profit-taking levels and quantify the trade's reward relative to its risk.
+- **How it works:** Walks the nearest real support/resistance levels in the trade's direction; computes reward ÷ risk per target.
+
+### In-trade management (breakeven, scale-out, trailing stop)
+- **Purpose:** Automate disciplined trade management as a paper trade progresses.
+- **How it works:** On every new candle, checks whether price has moved 1R in favor (moves stop to breakeven) or covered 50% of the distance to target (marks 50% of the position scaled out); a trailing stop (2× ATR) applies once past breakeven.
+- **Outputs:** automated `trade_events` rows, and matching plain-English explanations.
+- **Limitations:** No trend-reversal exit rule — the automated manager only ever exits on stop, target, or breakeven; it doesn't close a trade early just because the structural trend classification flips.
+
+### Daily loss guard / open exposure guard
+- **Purpose:** Flag when you've hit your own configured risk limits.
+- **How it works:** Sums today's realized R across closed trades against `max_daily_loss_pct`; counts open trades against `max_open_trades`.
+- **Outputs:** a status flag and, when breached, an explicit "the disciplined action is to stop for the day" message.
+
+---
+
+## Journal
+
+### Automatic signal logging
+- **Purpose:** Record every real trigger, automatically.
+- **How it works:** `pipeline.get_ticker_snapshot()` writes a new `signals` row the moment the rule engine fires, idempotently (never double-logs the same candle).
+- **Limitations:** Only the core analysis path (Trade Analysis / CLI) can trigger this — the Scanner never does.
+
+### Outcome tracking
+- **Purpose:** Determine whether an open trade hit its stop or target.
+- **How it works:** Walks each open trade's subsequent candles; if a single candle's range spans both stop and target, conservatively assumes the stop was hit first.
+
+### Trade notes
+- **Purpose:** Let you record your own reflection on a trade.
+- **Inputs:** free text, mistake tags (10 fixed options), an emotion tag (6 fixed options), a followed-plan boolean, a 1–5 rating.
+- **Outputs:** feeds the Analytics "by mistake tag" breakdown.
+- **Limitations:** the mistake-tag and emotion vocabularies are fixed and closed — you cannot invent your own tag (by design, so aggregation stays honest rather than fuzzy-matching free text).
+
+---
+
+## Analytics
+
+All figures in R-multiples only (see [GLOSSARY.md](GLOSSARY.md#risk-and-r-multiples) if unfamiliar). Covers: win rate, net R, profit factor, expectancy, average win/loss R, max drawdown, Sharpe ratio (shown only once ≥20 closed trades exist), streaks, an equity curve, an R-distribution histogram, a daily calendar heatmap, and breakdowns by ticker, signal direction, rule condition, and mistake tag. See [USER_GUIDE.md § Analytics](USER_GUIDE.md#analytics) for full detail on each.
+
+---
+
+## Market Regime Detection
+
+### Regime classification
+- **Purpose:** Answer "what kind of day is this, market-wide?" before evaluating any individual stock.
+- **How it works:** `regime/engine.py` fetches NIFTY and BANKNIFTY daily trend, India VIX, NIFTY's own intraday ADX/ATR%, and a universe-breadth figure, then `regime/classifier.py` derives three independent reads: a direction label (Strong/Weak Bull/Bear Trend, or Range Bound), a volatility label (High/Normal/Low), and a day-type label (Trend Day/Mean Reversion Day/Undetermined). A day can honestly carry several of these at once.
+- **Inputs:** live NIFTY/BANKNIFTY/India VIX data, the Scanner Universe's own trend snapshots.
+- **Outputs:** the three labels, plain-English reasoning for each, and a small set of suggested/caution strategy tags (reusing the Scanner's existing tag vocabulary).
+- **Limitations:** Universe breadth is TraderPilot's own honest approximation of advance/decline breadth (computed from its own ~164-symbol universe) — real NSE-wide breadth and institutional participation proxies (e.g. delivery %) have no free data source and are not computed or estimated. Volatility bands are a documented judgment call, not an official exchange definition.
+- **Example:** ADX at 19, just below the chop threshold, with NIFTY and BANKNIFTY both technically uptrending → "Range Bound," since there's no real trend to lean on regardless of direction.
+
+### Market context evidence
+- **Purpose:** Let an individual stock's analysis account for the broader market's condition, without ever overriding the rule engine's trigger.
+- **How it works:** `analysis/confluence.py`'s `collect_evidence()` compares a ticker's own trend against the regime's direction label and the universe breadth figure, contributing 0–2 `market_context` evidence items — capped by the same per-family mechanism every other evidence family uses, so this can never dominate the confidence score on its own.
+- **Limitations:** Contributes nothing when the regime itself is Range Bound (there's nothing for a single stock's trend to agree or disagree with) or when regime data couldn't be fetched at all — degrades silently rather than guessing.
+
+---
+
+## Scanner
+
+### Concurrent universe scanning
+- **Purpose:** Evaluate the full Scanner Universe quickly.
+- **How it works:** `ThreadPoolExecutor` with 10 concurrent workers (network I/O-bound fetching), sharing the same candle cache as the rest of the app.
+- **Limitations:** A cold scan of ~164 tickers can take up to roughly a minute; repeat scans within the same candle window are much faster.
+
+### Opportunity scoring & ranking
+- **Purpose:** Rank scanned tickers by evidence quality.
+- **How it works:** BUY/SELL verdicts score by confidence directly; WAIT is capped at `min(45, confidence × 0.5)`; NO_TRADE always scores 0. Results sort by score, descending.
+
+### Strategy tags & filtering
+- **Purpose:** Let you narrow scan results to a specific style of setup.
+- **How it works:** 14 boolean tags (Momentum, Breakout, Reversal, Pullback, Trend Following, Mean Reversion, Low Risk, High Volume, Large/Mid/Small Cap, ETF, Index, Crypto), each derived from already-computed values; multiple selected filters combine with AND logic.
+
+### Three scan modes
+- **Intraday** — 15-minute candles, the full confluence pipeline.
+- **Swing** — daily candles, the same pipeline.
+- **Long-Term** — a separate investment-thesis path (accumulation zone, thesis points, risk factors, no BUY/SELL/WAIT verdict at all).
+
+### Beginner explanation layer
+- **Purpose:** Make a scan result understandable with no trading background.
+- **How it works:** "Explain Like I'm New" (answers what happened / why it matters / what you'd do / what would prove it wrong), an 8-step trade-plan checklist, and a "Learn" Q&A section — all built from the same already-computed values as the rest of the analysis.
+
+---
+
+## Onboarding
+
+- **Purpose:** Teach first-time users the core concepts before they see real data.
+- **How it works:** An 8-step full-screen flow (ticker selection, timeframes, running an analysis, confidence, stop-loss, risk, trade tracking, journaling), skippable at any point, replayable from Settings.
+- **Outputs:** sets `onboarding_complete` in Settings.
+
+## Settings
+
+See [API_REFERENCE.md § Settings](API_REFERENCE.md#settings) for the exact configurable keys, types, and ranges (capital, risk % per trade, max daily loss %, max open trades, refresh cadence, onboarding/motion flags).

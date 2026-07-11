@@ -19,7 +19,7 @@ const NAV = [
   { to: '/journal', label: 'Journal', icon: '✎' },
   { to: '/analytics', label: 'Analytics', icon: '∿' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
-  { to: '/help', label: 'Help', icon: '?' },
+  { to: '/help', label: 'Help & Documentation', icon: '?' },
 ]
 
 function MarketStatusPill() {
