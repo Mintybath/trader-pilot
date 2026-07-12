@@ -131,9 +131,11 @@ See [USER_GUIDE.md § Every Indicator](USER_GUIDE.md#every-indicator) and the Sc
 - **Limitations:** No trend-reversal exit rule — the automated manager only ever exits on stop, target, or breakeven; it doesn't close a trade early just because the structural trend classification flips.
 
 ### Daily loss guard / open exposure guard
-- **Purpose:** Flag when you've hit your own configured risk limits.
-- **How it works:** Sums today's realized R across closed trades against `max_daily_loss_pct`; counts open trades against `max_open_trades`.
-- **Outputs:** a status flag and, when breached, an explicit "the disciplined action is to stop for the day" message.
+- **Purpose:** Flag when you've hit your own configured risk limits, and — when breached — actually stop new signals from being journaled.
+- **How it works:** Sums today's realized R across closed trades against `max_daily_loss_pct`; counts open trades against `max_open_trades`. This is the one real hard gate in the app: `pipeline.get_ticker_snapshot()` — the only code path that ever journals a signal — checks both limits *before* logging, using your real account settings, for every ticker on every run (CLI and web alike). If either is breached, the rule engine's trigger is **not** journaled, and the reason is surfaced explicitly (`blocked_reason`) rather than silently doing nothing.
+- **Outputs:** a status flag (`/api/v1/risk/status`) and, when breached at signal time, an explicit "not journaled" message naming which limit was hit and by how much.
+- **Limitations:** Only these two limits are hard-gated. Sector exposure and leverage are **not** — this app has no sector metadata anywhere and never models margin/leverage (position sizing is always capped at cash-affordable shares), so gating either would be a fake control with nothing real behind it.
+- **Example:** three full -1R losses today at 1% risk each reach a 3% daily loss limit exactly; a fourth ticker's BUY trigger that candle still fires and is fully explained, but is not added to the Journal, with the explanation stating the daily loss limit was already reached.
 
 ---
 

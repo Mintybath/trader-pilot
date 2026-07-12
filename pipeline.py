@@ -10,9 +10,11 @@ we process a ticker" -- neither interface reimplements it.
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 
 import pandas as pd
 
+import config
 from data.fetch import FetchError, fetch_ohlcv
 from indicators.macd import macd
 from indicators.moving_average import sma
@@ -20,12 +22,14 @@ from indicators.rsi import rsi
 from indicators.volume import volume_ratio
 from indicators.vwap import vwap
 from journal.evaluator import evaluate_open_trades
-from journal.store import log_signal, signal_already_logged
+from journal.store import get_all_trades, get_open_trades, log_signal, signal_already_logged
 from journal.stop_target import compute_stop_target
+from risk.position import daily_loss_status, open_exposure_status
 from signals.explain import GlossaryTracker, explain
 from signals.rules import RuleResult, evaluate
 from structure.levels import nearest_levels
 from structure.swings import classify_trend
+from userdata.store import get_settings
 
 
 def build_indicators(df: pd.DataFrame) -> pd.DataFrame:
@@ -70,6 +74,7 @@ class TickerSnapshot:
     already_logged: bool = False
     newly_logged: bool = False
     stop_target: dict | None = None
+    blocked_reason: str | None = None  # set when the rule engine fired but a risk limit blocked journaling it
 
 
 @dataclass
@@ -83,6 +88,58 @@ class IndexSnapshot:
     trend: str | None = None
     levels: dict | None = None
     df: pd.DataFrame | None = None
+
+
+def _risk_gate_block_reason(conn) -> str | None:
+    """
+    Real, hard enforcement of the two risk limits that are genuinely
+    checkable today (daily loss %, max concurrent open trades) -- the ONLY
+    place in the app that can prevent a rule-engine trigger from being
+    journaled. Reuses risk.position's existing, previously advisory-only
+    daily_loss_status()/open_exposure_status() calculators verbatim (no new
+    risk math), against the account's real settings (userdata.store) --
+    read here directly rather than threaded through every caller, so the
+    gate can never be silently bypassed by a call site that forgot to pass
+    settings. Sector exposure and leverage are deliberately NOT gated: no
+    sector metadata exists anywhere in this codebase, and this app never
+    models margin/leverage (position sizing is always capped at
+    cash-affordable shares) -- a fake gate on a limit that can't actually
+    be evaluated would be worse than no gate at all.
+
+    Returns a human-readable block reason, or None if the signal may be
+    journaled.
+    """
+    settings = get_settings(conn)
+    today = date.today().isoformat()
+    todays_r = [
+        r
+        for t in get_all_trades(conn)
+        if t["status"] != "OPEN" and (t["outcome_timestamp"] or "").startswith(today)
+        for r in [compute_r_multiple(t)]
+        if r is not None
+    ]
+
+    loss_status = daily_loss_status(
+        todays_r,
+        capital=settings["capital"],
+        risk_pct=settings["risk_pct_per_trade"],
+        max_daily_loss_pct=settings["max_daily_loss_pct"],
+    )
+    if loss_status["breached"]:
+        return (
+            "Signal met all conditions but was not journaled: today's daily loss limit is already reached "
+            f"({loss_status['realized_loss_pct']:.2%} lost vs the {loss_status['limit_pct']:.2%} limit). "
+            f"{loss_status['note']}"
+        )
+
+    exposure_status = open_exposure_status(len(get_open_trades(conn)), settings["max_open_trades"])
+    if exposure_status["at_limit"]:
+        return (
+            "Signal met all conditions but was not journaled: max open trades already reached "
+            f"({exposure_status['open_trades']}/{exposure_status['max_open_trades']}). {exposure_status['note']}"
+        )
+
+    return None
 
 
 def get_ticker_snapshot(conn, ticker: str, glossary: GlossaryTracker) -> TickerSnapshot:
@@ -128,23 +185,27 @@ def get_ticker_snapshot(conn, ticker: str, glossary: GlossaryTracker) -> TickerS
         if signal_already_logged(conn, ticker, entry_timestamp):
             snapshot.already_logged = True
         else:
-            conditions = result.buy_conditions if result.signal == "BUY" else result.sell_conditions
-            rule_fired = ",".join(name for name, held in conditions.items() if held)
-            stop_target = compute_stop_target(result.signal, current_price, levels)
+            blocked = _risk_gate_block_reason(conn)
+            if blocked:
+                snapshot.blocked_reason = blocked
+            else:
+                conditions = result.buy_conditions if result.signal == "BUY" else result.sell_conditions
+                rule_fired = ",".join(name for name, held in conditions.items() if held)
+                stop_target = compute_stop_target(result.signal, current_price, levels)
 
-            log_signal(
-                conn,
-                timestamp=entry_timestamp,
-                ticker=ticker,
-                signal_type=result.signal,
-                entry_price=current_price,
-                stop_price=stop_target["stop"],
-                target_price=stop_target["target"],
-                rule_fired=rule_fired,
-                explanation=explanation,
-            )
-            snapshot.newly_logged = True
-            snapshot.stop_target = stop_target
+                log_signal(
+                    conn,
+                    timestamp=entry_timestamp,
+                    ticker=ticker,
+                    signal_type=result.signal,
+                    entry_price=current_price,
+                    stop_price=stop_target["stop"],
+                    target_price=stop_target["target"],
+                    rule_fired=rule_fired,
+                    explanation=explanation,
+                )
+                snapshot.newly_logged = True
+                snapshot.stop_target = stop_target
 
     return snapshot
 

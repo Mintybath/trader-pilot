@@ -2,6 +2,15 @@
 
 TraderPilot AI's build history, grouped by development phase. Each entry reflects an actual commit in the project's git history — nothing here is a forward-looking promise (see [ROADMAP-style future ideas in USER_GUIDE.md § Feature Reference](USER_GUIDE.md#feature-reference) for anything not yet built).
 
+## Risk Engine Hard Gating (2026-07-12)
+
+Phase 3 of "Elite Advisor v2" — the daily-loss and max-open-trades limits stop being advisory-only and become real gates on the one path that ever journals a signal.
+
+- **`pipeline._risk_gate_block_reason(conn)`** — reuses `risk.position`'s existing `daily_loss_status()`/`open_exposure_status()` calculators verbatim (no new risk math), reading the account's real settings directly rather than threading a new parameter through every caller, so the gate can never be silently bypassed by a call site that forgot to pass settings.
+- **`pipeline.get_ticker_snapshot()`** — checks the gate immediately before its existing `log_signal()` call. If blocked, the signal is fully evaluated and explained as before, but not journaled; `TickerSnapshot.blocked_reason` carries the specific reason, surfaced in the CLI report, the API (`serialize_analysis`/`serialize_ticker_snapshot`), and a new banner on the Trade Analysis page.
+- **Deliberately not gated:** sector exposure and leverage — no sector metadata exists anywhere in this codebase, and this app never models margin (position sizing is always capped at cash-affordable shares). A fake gate on a limit that can't actually be evaluated would be worse than no gate at all; documented as a known, deliberate gap.
+- **10 new deterministic tests** (`tests/test_pipeline_risk_gate.py`) against a real in-memory database — clean state, daily-loss breach, prior-day exclusion, wins-don't-count, open-exposure breach, priority between the two checks, and a regression guard proving the gate itself never writes a signal.
+
 ## Trade Quality / Star Rating Layer (2026-07-12)
 
 Phase 2 of "Elite Advisor v2" — an explicit, gated ★☆☆☆☆–★★★★★ quality rating on top of the Scanner's existing 0–100 score, plus previously-computed-but-unwired risk numbers now shown on every card.

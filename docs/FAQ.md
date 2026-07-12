@@ -60,6 +60,9 @@ Because their confidence scores differ — confidence measures how much of a wid
 
 ## Risk and the journal
 
+**A signal fired but didn't show up in my Journal — why?**
+Check whether your daily loss limit or max open trades limit was already reached at that moment. These two limits are actually enforced: `pipeline.get_ticker_snapshot()` checks both before journaling any new signal, and skips logging it if either is breached — the trigger still fires and is fully explained on-screen, but it's deliberately not added to the Journal, with the specific reason stated. This is the one place a Settings value changes what happens, not just what's displayed.
+
 **Does TraderPilot AI track my actual profit and loss in rupees?**
 No. All analytics are expressed in R-multiples (a trade's result relative to what was risked), never currency — there is no share-count or fees/slippage/tax model anywhere in the journal, so a real rupee P&L figure would have to be invented, which the app deliberately never does.
 
@@ -68,6 +71,9 @@ No. Signals are exclusively written by the rule engine when its trigger conditio
 
 **What happens if a single candle's price range touches both my stop and my target?**
 The journal conservatively assumes the stop was hit first (plain OHLC data can't determine which happened first within one candle) — a deliberate choice to understate paper performance in the safer direction, rather than assume the better outcome.
+
+**Why can't I set a sector exposure or leverage limit?**
+Those settings don't exist, deliberately. TraderPilot has no sector/industry classification for any ticker anywhere in the codebase, and it never models margin or leverage — position sizing is always capped at what your capital can actually afford, no borrowing. Adding a settings field for a limit with nothing real behind it to enforce would be worse than not offering it at all.
 
 ## Installation and setup
 

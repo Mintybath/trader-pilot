@@ -50,6 +50,7 @@ def serialize_ticker_snapshot(snap: TickerSnapshot) -> dict:
         "already_logged": snap.already_logged,
         "newly_logged": snap.newly_logged,
         "stop_target": snap.stop_target,
+        "blocked_reason": snap.blocked_reason,
     }
 
 
@@ -229,6 +230,7 @@ def serialize_analysis(result) -> dict:
                 "stop_target": snap.stop_target,
                 "closed_trades": snap.closed_trades,
                 "trade_actions": snap.trade_actions,
+                "blocked_reason": snap.blocked_reason,
             },
         }
     )

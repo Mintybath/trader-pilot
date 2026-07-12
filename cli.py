@@ -68,6 +68,8 @@ def process_ticker(conn, ticker: str, glossary: GlossaryTracker) -> str:
             f"stop {snap.stop_target['stop']:.2f}, target {snap.stop_target['target']:.2f}. "
             f"{snap.stop_target['note']}"
         )
+    elif snap.blocked_reason:
+        text += f"\n\n{snap.blocked_reason}"
 
     return closed_lines + text + "\n"
 

@@ -68,6 +68,16 @@ function IntervalPicker() {
   )
 }
 
+function BlockedBanner({ reason }) {
+  if (!reason) return null
+  return (
+    <GlassCard style={{ borderColor: 'rgba(255,193,77,0.4)' }}>
+      <div className="c-wait" style={{ fontWeight: 700, fontSize: 12.5 }}>⚠ Not journaled</div>
+      <div className="dim" style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.6 }}>{reason}</div>
+    </GlassCard>
+  )
+}
+
 function VerdictCard({ analysis }) {
   return (
     <GlassCard style={{ display: 'flex', gap: 18, alignItems: 'center', padding: 20 }}>
@@ -314,6 +324,7 @@ export default function TradeAnalysis() {
 
       {analysis.error ? <ErrorState error={analysis.error} onRetry={analysis.refresh} /> : null}
       {a?.error ? <EmptyState title={`No analysis for ${ticker}`} hint={a.error} /> : null}
+      {a && !a.error ? <BlockedBanner reason={a.journal?.blocked_reason} /> : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(300px, 1fr)', gap: 16 }}>
         <GlassCard style={{ padding: 14 }}>

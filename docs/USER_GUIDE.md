@@ -617,6 +617,8 @@ Set in **Settings** as `risk_pct_per_trade` (0.1%–5%, default 1%) — the frac
 
 Set in **Settings** as `max_daily_loss_pct` (0.5%–20%, default 3%). The app sums today's realized R across closed trades; once the resulting loss % reaches this limit, it flags the breach and states explicitly that the disciplined action is to stop trading for the day.
 
+**This limit is actually enforced, not just displayed.** Once your daily loss limit (or your max open trades limit) is reached, any new BUY/SELL trigger that fires afterward is **not** added to the Journal — the rule engine's conditions are still evaluated and fully explained, but the signal is deliberately not logged, and the explanation states exactly why ("daily loss limit reached" or "max open trades reached", with the specific numbers). This is the one place in the app where a configured limit changes what actually happens, rather than only what's displayed.
+
 ## Risk-reward ratio
 
 Computed per target: `(target − entry) ÷ (entry − stop)` for a BUY (mirrored for a SELL). Shown for every target in the ladder, not just an aggregate figure.
