@@ -18,6 +18,7 @@ import config
 from analysis.engine import analyze
 from regime.engine import get_regime
 from scanner.beginner import explain_like_new, learn_section, trade_plan_checklist
+from scanner.day_verdict import day_recommendation
 from scanner.engine import SWING_INTERVAL, SWING_PERIOD, history_cache, scan_universe, to_scan_result
 from scanner.filters import STRATEGY_FILTERS, validate_filters
 from scanner.long_term import analyze_long_term
@@ -25,7 +26,7 @@ from scanner.snapshot import get_scan_snapshot
 from scanner.universe import add_to_universe, get_scan_universe, remove_from_universe
 from server.deps import get_db
 from server.errors import NotFoundError
-from server.serializers import serialize_analysis, serialize_long_term_result, serialize_scan_result
+from server.serializers import serialize_analysis, serialize_day_recommendation, serialize_long_term_result, serialize_scan_result
 from userdata.store import get_settings, valid_ticker
 
 router = APIRouter(prefix="/api/v1/scanner", tags=["scanner"])
@@ -114,6 +115,7 @@ def dashboard(conn: sqlite3.Connection = Depends(get_db)):
         return [serialize_scan_result(r) for r in results[:n]]
 
     return {
+        "day_recommendation": serialize_day_recommendation(day_recommendation(intraday_results + swing_results, regime)),
         "top_intraday": top(intraday_results, _TOP_N),
         "top_swing": top(swing_results, _TOP_N),
         "top_long_term": top(long_term_results, _TOP_N),

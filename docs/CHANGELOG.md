@@ -2,6 +2,17 @@
 
 TraderPilot AI's build history, grouped by development phase. Each entry reflects an actual commit in the project's git history — nothing here is a forward-looking promise (see [ROADMAP-style future ideas in USER_GUIDE.md § Feature Reference](USER_GUIDE.md#feature-reference) for anything not yet built).
 
+## NO TRADE Day-Level Engine (2026-07-12)
+
+Phase 5 of "Elite Advisor v2" — a single, prominent "Today's Recommendation" (TRADE/NO_TRADE) for the whole session, distinct from any one ticker's own per-candle verdict.
+
+- **`scanner/day_verdict.py::day_recommendation()`** — pure aggregation over already-computed scan results (no new fetch, no new scoring): TRADE when the best star rating found across a combined intraday + swing scan reaches 4+ stars (Excellent/Elite); otherwise NO_TRADE. Names the specific best-available result either way, with today's regime appended as supporting color — never the sole trigger, since a qualifying setup is never vetoed by a poor regime read.
+- **`GET /api/v1/scanner/dashboard`** gains a `day_recommendation` field, computed from the same two scans the dashboard already runs.
+- **Frontend** — a banner at the very top of the Market Scanner homepage, above the regime banner.
+- **10 new deterministic tests** (`tests/test_day_verdict.py`).
+
+Verified live: correctly identified a real 4-star "Excellent" result (HCLTECH.NS) and recommended TRADE with the exact reasoning, confirming the full pipeline end to end.
+
 ## Live Trade Assistant + Entry-Context Capture (2026-07-12)
 
 Phase 4 of "Elite Advisor v2" — a plain-English read of whether an open trade's original trend context still holds, without adding any new auto-exit behavior.

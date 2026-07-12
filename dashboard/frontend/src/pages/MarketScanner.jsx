@@ -18,6 +18,29 @@ const MODES = [
   { value: 'long-term', label: 'Long Term' },
 ]
 
+function DayRecommendationBanner({ rec, loading }) {
+  if (loading) return <Skeleton height={64} />
+  if (!rec) return null
+  const isTrade = rec.verdict === 'TRADE'
+  return (
+    <GlassCard
+      style={{
+        padding: 18,
+        borderColor: isTrade ? 'rgba(52,224,161,0.35)' : 'rgba(255,193,77,0.35)',
+        display: 'flex',
+        gap: 16,
+        alignItems: 'center',
+        flexWrap: 'wrap',
+      }}
+    >
+      <span className={isTrade ? 'c-buy' : 'c-wait'} style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.04em' }}>
+        {isTrade ? '✓ TODAY: TRADE' : '⏸ TODAY: NO TRADE'}
+      </span>
+      <span className="dim" style={{ fontSize: 12.5, lineHeight: 1.6, flex: 1, minWidth: 260 }}>{rec.reason}</span>
+    </GlassCard>
+  )
+}
+
 function Row({ title, hint, items, mode, loading }) {
   return (
     <div>
@@ -84,6 +107,8 @@ export default function MarketScanner() {
           not a guarantee of future market performance.
         </p>
       </div>
+
+      <DayRecommendationBanner rec={d?.day_recommendation} loading={dashboard.loading} />
 
       <RegimeBanner />
 

@@ -236,7 +236,9 @@ Every page, in sidebar order. For each: purpose, sidebar location, what every ca
 
 **Purpose:** The landing page. Continuously ranks the Scanner Universe (default ~164 NSE symbols) by evidence quality across three timeframes.
 
-**Regime banner:** at the very top, a compact read of today's market-wide conditions — a direction label (e.g. "Strong Bull Trend" or "Range Bound"), a volatility label (from India VIX), a day-type label (Trend Day / Mean Reversion Day / Undetermined), the reasoning behind each, universe breadth, and which strategies today's conditions favor or caution against. See [Scanner § Market Regime Detection](#market-regime-detection) below.
+**Today's Recommendation banner:** the very first thing on the page — a single, prominent TRADE or NO_TRADE call for the whole day, distinct from any one ticker's own verdict. TRADE when at least one scanned result (across both intraday and swing scans) reaches 4+ stars (Excellent or Elite); otherwise NO_TRADE, naming the single best-available result found and today's broader regime as supporting context. This is never forced — on a day with nothing worth trading, it says so plainly, matching the "if the evidence isn't strong enough, recommend NO TRADE" philosophy. See [Scanner § The Day-Level Recommendation](#the-day-level-recommendation) below.
+
+**Regime banner:** just below it, a compact read of today's market-wide conditions — a direction label (e.g. "Strong Bull Trend" or "Range Bound"), a volatility label (from India VIX), a day-type label (Trend Day / Mean Reversion Day / Undetermined), the reasoning behind each, universe breadth, and which strategies today's conditions favor or caution against. See [Scanner § Market Regime Detection](#market-regime-detection) below.
 
 **Cards:** Seven horizontally-scrollable rows — Top Intraday Opportunities, Top Swing Opportunities, Top Long-Term Opportunities, Most Active Stocks, Highest Relative Volume, Recent Breakouts, Potential Reversals. Each card shows: ticker, score, label band (Very Strong Setup / Strong Setup / Watchlist Candidate / Neutral / Avoid), verdict, entry/stop/target (where applicable), risk-reward, and strategy tags.
 
@@ -589,6 +591,15 @@ See [Understanding Confidence vs Probability](#understanding-confidence-vs-proba
 ## Why one stock ranks above another
 
 Two stocks with the identical BUY verdict can score very differently because their *confidence* differs — how much of the wider, six-family evidence set agrees. A stock where momentum, trend, volume, and structure all independently point the same direction outranks one where the bare rule-engine trigger fired but other evidence (say, price still below its slow EMA) is pulling the other way. The per-family cap specifically prevents several *correlated* indicators from faking broad agreement.
+
+## The Day-Level Recommendation
+
+Separate from any single ticker's own verdict, the Market Scanner homepage also answers "should I even be looking for trades today?" as a single, prominent banner:
+
+- **TRADE** — at least one result across the intraday and swing scans reaches 4 stars (Excellent) or 5 stars (Elite). The banner names the specific best-available setup and, when available, today's broader regime as supporting context.
+- **NO_TRADE** — nothing in either scan reached Excellent or better. The banner states the best result that *was* found (so you can see exactly how close it came) and explains that standing aside is the disciplined choice today, not a failure of the scan.
+
+A strong individual setup always wins — the day-level regime read is shown as *context* for the recommendation, never a veto on a result that already clears the star bar on its own merits. If every ticker in the universe fails to fetch (e.g. a rate-limited data source), the banner honestly reports that instead of guessing.
 
 ## Scanner Universe vs. your Watchlist
 

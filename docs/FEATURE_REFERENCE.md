@@ -215,6 +215,13 @@ All figures in R-multiples only (see [GLOSSARY.md](GLOSSARY.md#risk-and-r-multip
 - **Purpose:** Let you narrow scan results to a specific style of setup.
 - **How it works:** 14 boolean tags (Momentum, Breakout, Reversal, Pullback, Trend Following, Mean Reversion, Low Risk, High Volume, Large/Mid/Small Cap, ETF, Index, Crypto), each derived from already-computed values; multiple selected filters combine with AND logic.
 
+### Day-Level Recommendation (NO TRADE Engine)
+- **Purpose:** Answer "should I even be looking for trades today?" as one market-wide call, distinct from any single ticker's own verdict.
+- **How it works:** `scanner/day_verdict.py::day_recommendation()` takes the combined intraday + swing scan results, excludes any errored tickers, and finds the single best star rating reached. TRADE if that best result is 4+ stars (Excellent/Elite); otherwise NO_TRADE. The reason names the best-available result either way, plus today's regime as supporting context (never the sole trigger — a qualifying setup is never vetoed by a poor regime read).
+- **Outputs:** `verdict` ("TRADE"/"NO_TRADE"), `reason`, and the specific `best_ticker`/`best_stars`/`best_label` found.
+- **Limitations:** Purely an aggregation over already-computed scan results — no new fetch, no new scoring. If every ticker in the universe errors (e.g. total data outage), it reports that honestly as NO_TRADE with the specific reason, rather than guessing.
+- **Example:** on a day where the best result anywhere in the universe is 3 stars ("Good"), the banner reads "No scanned result reached Excellent or better today (best: TICKER at 3 star(s), 'Good')... Standing aside is the disciplined choice."
+
 ### Three scan modes
 - **Intraday** — 15-minute candles, the full confluence pipeline.
 - **Swing** — daily candles, the same pipeline.

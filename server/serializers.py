@@ -326,3 +326,16 @@ def serialize_regime(regime) -> dict:
             "error": regime.error,
         }
     )
+
+
+def serialize_day_recommendation(rec) -> dict:
+    """scanner.day_verdict.DayRecommendation -> JSON."""
+    return _clean(
+        {
+            "verdict": rec.verdict,
+            "reason": rec.reason,
+            "best_ticker": rec.best_ticker,
+            "best_stars": rec.best_stars,
+            "best_label": rec.best_label,
+        }
+    )
