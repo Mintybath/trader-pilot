@@ -5,9 +5,12 @@ import sqlite3
 
 from fastapi import APIRouter, Depends
 
+import config
 from journal.store import get_all_trades, get_open_trades, get_trade_events
+from journal.trade_manager import thesis_status
 from pipeline import compute_r_multiple
-from server.deps import get_db
+from scanner.snapshot import get_scan_snapshot
+from server.deps import candle_cache, get_db
 from server.errors import NotFoundError
 from server.schemas import TradeNoteCreate
 from userdata.store import add_trade_note, get_trade_notes
@@ -15,10 +18,23 @@ from userdata.store import add_trade_note, get_trade_notes
 router = APIRouter(prefix="/api/v1/journal", tags=["journal"])
 
 
+def _current_trend(ticker: str) -> str | None:
+    """A cheap, read-only trend read for the Live Trade Assistant -- reuses
+    scanner.snapshot.get_scan_snapshot() (no journal side effects, shares
+    the same candle cache the chart's interval switcher already uses) so
+    checking an open trade's thesis never risks writing a second signal
+    for a ticker that already has one open."""
+    snap = get_scan_snapshot(ticker, interval=config.INTERVAL, period=config.PERIOD, cache=candle_cache)
+    return None if snap.error else snap.trend
+
+
 @router.get("/open")
 def open_trades(conn: sqlite3.Connection = Depends(get_db)):
     trades = get_open_trades(conn)
-    return [{**t, "events": get_trade_events(conn, t["id"])} for t in trades]
+    return [
+        {**t, "events": get_trade_events(conn, t["id"]), "thesis_status": thesis_status(t, _current_trend(t["ticker"]))}
+        for t in trades
+    ]
 
 
 @router.get("/history")
@@ -38,6 +54,9 @@ def trade_detail(trade_id: int, conn: sqlite3.Connection = Depends(get_db)):
         "r_multiple": compute_r_multiple(trade),
         "events": get_trade_events(conn, trade_id),
         "notes": get_trade_notes(conn, trade_id),
+        # Only meaningful for a still-open trade -- a closed trade's thesis
+        # question is already settled by its outcome.
+        "thesis_status": thesis_status(trade, _current_trend(trade["ticker"])) if trade["status"] == "OPEN" else None,
     }
 
 

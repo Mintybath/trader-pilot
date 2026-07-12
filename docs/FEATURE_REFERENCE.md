@@ -130,6 +130,13 @@ See [USER_GUIDE.md § Every Indicator](USER_GUIDE.md#every-indicator) and the Sc
 - **Outputs:** automated `trade_events` rows, and matching plain-English explanations.
 - **Limitations:** No trend-reversal exit rule — the automated manager only ever exits on stop, target, or breakeven; it doesn't close a trade early just because the structural trend classification flips.
 
+### Live Trade Assistant (thesis status)
+- **Purpose:** A plain-English, purely informational read of whether an open trade's original trend context still holds — without adding any new auto-exit behavior.
+- **How it works:** `journal.trade_manager.thesis_status()` compares the trend classification recorded at the moment a signal was logged (`signals.trend_at_entry`, a nullable column populated going forward) against the ticker's current trend, freshly read. Returns one of "improving" (trend has strengthened in the trade's favor since entry), "weakening" (trend has flipped against the position, or a directional entry has cooled to a range), "unchanged" (no meaningful change), or "unknown" (no entry-time trend recorded, e.g. a trade logged before this feature shipped, or current data couldn't be read).
+- **Outputs:** shown on the Dashboard's open-trades panel, the Journal's open-trades list, and a trade's detail drawer.
+- **Limitations:** Purely descriptive — it never closes a trade, moves a stop, or writes a `trade_events` row; the automated manager above remains the only thing that can act. Only available for trades logged after this feature shipped (older open trades honestly report "unknown" rather than a guessed status).
+- **Example:** a BUY logged with `trend_at_entry: "uptrend"` shows "weakening" once the ticker's current trend reads "downtrend," with the specific flip named in plain English.
+
 ### Daily loss guard / open exposure guard
 - **Purpose:** Flag when you've hit your own configured risk limits, and — when breached — actually stop new signals from being journaled.
 - **How it works:** Sums today's realized R across closed trades against `max_daily_loss_pct`; counts open trades against `max_open_trades`. This is the one real hard gate in the app: `pipeline.get_ticker_snapshot()` — the only code path that ever journals a signal — checks both limits *before* logging, using your real account settings, for every ticker on every run (CLI and web alike). If either is breached, the rule engine's trigger is **not** journaled, and the reason is surfaced explicitly (`blocked_reason`) rather than silently doing nothing.

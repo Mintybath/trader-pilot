@@ -119,3 +119,73 @@ def decide(
         return TradeAction(action="SCALE_OUT", price=float(candle["Close"]), values=values)
 
     return TradeAction(action="HOLD", price=None, values=values)
+
+
+def thesis_status(trade: dict, current_trend: str | None) -> dict:
+    """
+    The Live Trade Assistant: a plain-English, PURELY INFORMATIONAL read of
+    whether an open trade's original trend context still holds. This is
+    NEVER a new exit rule -- decide() above remains the only thing that can
+    close a trade or move its stop; this function only describes, it never
+    acts, preserving the existing, deliberate "no trend-reversal auto-exit"
+    limitation.
+
+    Compares `trade["trend_at_entry"]` (structure.swings.classify_trend's
+    reading at the moment this trade was logged -- only present for trades
+    logged after this feature shipped) against `current_trend` (the SAME
+    classification, freshly computed now). Returns
+    `{"status": "improving" | "weakening" | "unchanged" | "unknown",
+      "reasons": [str, ...]}`.
+    """
+    entry_trend = trade.get("trend_at_entry")
+    if entry_trend is None or current_trend is None:
+        return {
+            "status": "unknown",
+            "reasons": [
+                "Trend context at entry isn't available for this trade (it was logged before this "
+                "feature shipped, or current market data couldn't be read) -- nothing to compare."
+            ],
+        }
+
+    is_buy = trade["signal_type"] == "BUY"
+    favorable = "uptrend" if is_buy else "downtrend"
+    unfavorable = "downtrend" if is_buy else "uptrend"
+
+    if current_trend == unfavorable:
+        return {
+            "status": "weakening",
+            "reasons": [
+                f"Trend structure has moved to a {current_trend} since entry (was {entry_trend}) -- "
+                f"directly against this {trade['signal_type']} position."
+            ],
+        }
+
+    if current_trend == favorable:
+        if entry_trend != favorable:
+            return {
+                "status": "improving",
+                "reasons": [
+                    f"Trend structure has strengthened to a {current_trend} since entry (was {entry_trend}) "
+                    f"-- now confirming this {trade['signal_type']} position."
+                ],
+            }
+        return {
+            "status": "unchanged",
+            "reasons": [f"Trend structure remains {current_trend}, consistent with entry."],
+        }
+
+    # current_trend is neither the favorable nor unfavorable direction
+    # (range or insufficient_data) -- not a reversal, but momentum has
+    # cooled if the entry itself was directional.
+    if entry_trend == favorable:
+        return {
+            "status": "weakening",
+            "reasons": [
+                f"Trend structure has cooled from {entry_trend} at entry to {current_trend} now -- momentum "
+                f"backing this {trade['signal_type']} position has stalled, though it hasn't reversed outright."
+            ],
+        }
+    return {
+        "status": "unchanged",
+        "reasons": [f"Trend structure is {current_trend}, the same general state as at entry ({entry_trend})."],
+    }

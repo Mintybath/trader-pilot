@@ -8,6 +8,7 @@ import { invalidate, useQuery } from '../lib/query'
 import { EmptyState, GlassCard, SkeletonCard, Tag, VerdictTag } from '../ui/primitives'
 
 const num = (v, d = 2) => (v == null ? '--' : Number(v).toFixed(d))
+const THESIS_TONE = { improving: 'c-buy', weakening: 'c-wait', unchanged: 'dim', unknown: 'faint' }
 
 function NotesEditor({ tradeId, onSaved }) {
   const config = useQuery('config', api.config, { ttl: 600_000 })
@@ -135,6 +136,15 @@ function TradeDrawer({ tradeId, onClose }) {
             ) : null}
           </div>
 
+          {t.thesis_status ? (
+            <div>
+              <div className="label" style={{ marginBottom: 6 }}>Trade Assistant</div>
+              <div className={THESIS_TONE[t.thesis_status.status] || 'dim'} style={{ fontSize: 12.5, lineHeight: 1.6 }}>
+                <b style={{ textTransform: 'capitalize' }}>{t.thesis_status.status}:</b> {t.thesis_status.reasons?.[0]}
+              </div>
+            </div>
+          ) : null}
+
           {t.events?.length ? (
             <div>
               <div className="label" style={{ marginBottom: 6 }}>Timeline</div>
@@ -195,6 +205,11 @@ export default function Journal() {
                 entry {num(t.entry_price)} · stop {num(t.stop_price)} · target {num(t.target_price)}
               </span>
               <div style={{ flex: 1 }} />
+              {t.thesis_status?.status && t.thesis_status.status !== 'unknown' ? (
+                <span className={THESIS_TONE[t.thesis_status.status] || 'dim'} style={{ fontSize: 11, textTransform: 'capitalize' }}>
+                  {t.thesis_status.status}
+                </span>
+              ) : null}
               <span className="faint" style={{ fontSize: 11 }}>{t.events?.length || 0} event(s)</span>
             </GlassCard>
           ))}

@@ -68,6 +68,17 @@ function SignalGrid({ overview }) {
   )
 }
 
+const THESIS_TONE = { improving: 'c-buy', weakening: 'c-wait', unchanged: 'dim', unknown: 'faint' }
+
+function ThesisNote({ thesis }) {
+  if (!thesis) return null
+  return (
+    <div className={THESIS_TONE[thesis.status] || 'dim'} style={{ fontSize: 11, width: '100%', lineHeight: 1.5 }}>
+      <b style={{ textTransform: 'capitalize' }}>{thesis.status}:</b> {thesis.reasons?.[0]}
+    </div>
+  )
+}
+
 function OpenTrades({ trades }) {
   if (!trades) return <SkeletonCard lines={3} />
   if (!trades.length)
@@ -88,6 +99,7 @@ function OpenTrades({ trades }) {
             </span>
           ) : null}
           <Link to="/journal" className="faint" style={{ fontSize: 11 }}>journal →</Link>
+          <ThesisNote thesis={t.thesis_status} />
         </GlassCard>
       ))}
     </div>

@@ -73,6 +73,7 @@ def connect(db_path: str = DB_PATH, check_same_thread: bool = True) -> sqlite3.C
     conn.execute(SCHEMA)
     conn.execute(TRADE_EVENTS_SCHEMA)
     _migrate_add_original_stop_price(conn)
+    _migrate_add_trend_at_entry(conn)
     conn.commit()
     return conn
 
@@ -90,6 +91,22 @@ def _migrate_add_original_stop_price(conn: sqlite3.Connection) -> None:
         conn.execute("UPDATE signals SET original_stop_price = stop_price WHERE original_stop_price IS NULL")
 
 
+def _migrate_add_trend_at_entry(conn: sqlite3.Connection) -> None:
+    """
+    The one deliberate, minimal touch to this previously-untouched table
+    for the Live Trade Assistant (journal/trade_manager.py's
+    thesis_status()): a single nullable column recording the trend
+    classification (structure.swings.classify_trend) that was true at the
+    moment a signal was logged, so it can later be compared against the
+    ticker's CURRENT trend to notice a flip. No backfill -- rows logged
+    before this feature shipped honestly have NULL here (unknown context),
+    never a guessed value.
+    """
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(signals)")]
+    if "trend_at_entry" not in columns:
+        conn.execute("ALTER TABLE signals ADD COLUMN trend_at_entry TEXT")
+
+
 def log_signal(
     conn: sqlite3.Connection,
     timestamp: str,
@@ -100,6 +117,7 @@ def log_signal(
     target_price: float,
     rule_fired: str,
     explanation: str,
+    trend_at_entry: str | None = None,
 ) -> int:
     """Insert a new OPEN paper trade. Returns its row id.
 
@@ -108,13 +126,19 @@ def log_signal(
     stays fixed from here on even if journal/trade_manager.py later moves
     stop_price to breakeven, since it's what R (initial risk) is measured
     against.
+
+    trend_at_entry (optional, appended last) records the trend
+    classification true at the moment of logging, read later by
+    journal/trade_manager.py's thesis_status() to notice if it has since
+    flipped against the position.
     """
     cursor = conn.execute(
         """
         INSERT INTO signals
             (timestamp, ticker, signal_type, entry_price, stop_price,
-             original_stop_price, target_price, rule_fired, explanation, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN')
+             original_stop_price, target_price, rule_fired, explanation, status,
+             trend_at_entry)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?)
         """,
         (
             timestamp,
@@ -126,6 +150,7 @@ def log_signal(
             target_price,
             rule_fired,
             explanation,
+            trend_at_entry,
         ),
     )
     conn.commit()

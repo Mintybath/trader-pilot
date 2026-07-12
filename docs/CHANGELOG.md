@@ -2,6 +2,17 @@
 
 TraderPilot AI's build history, grouped by development phase. Each entry reflects an actual commit in the project's git history — nothing here is a forward-looking promise (see [ROADMAP-style future ideas in USER_GUIDE.md § Feature Reference](USER_GUIDE.md#feature-reference) for anything not yet built).
 
+## Live Trade Assistant + Entry-Context Capture (2026-07-12)
+
+Phase 4 of "Elite Advisor v2" — a plain-English read of whether an open trade's original trend context still holds, without adding any new auto-exit behavior.
+
+- **`journal/store.py`** — one deliberate, minimal, additive column on the previously-untouched `signals` table: `trend_at_entry` (nullable, guarded idempotent migration matching the exact pattern already used for `original_stop_price`). `log_signal()` gains an appended, keyword-defaulted `trend_at_entry` parameter.
+- **`pipeline.get_ticker_snapshot()`** — passes its already-computed `trend` variable through at logging time; zero new computation, and deliberately scoped down from the original plan's multi-factor design (trend + ADX + relative-volume at entry) to just trend, since ADX/RVOL are extended indicators the base CLI/pipeline path was never going to depend on — keeping the shared CLI/web orchestration module's dependency footprint minimal.
+- **`journal/trade_manager.thesis_status()`** — new pure function, sibling to (never a modification of) the existing `decide()`: compares entry-time trend against a freshly-read current trend, returning "improving"/"weakening"/"unchanged"/"unknown". Purely descriptive — the automated manager remains the only thing that can close a trade or move its stop.
+- **API** — `GET /api/v1/journal/open` and `GET /api/v1/journal/trade/{id}` (for still-open trades) now carry `thesis_status`, reusing `scanner.snapshot.get_scan_snapshot()` (read-only, shares the existing chart-interval candle cache) for the live trend read.
+- **Frontend** — a Trade Assistant note on the Dashboard's open-trades panel, the Journal's open-trades list, and the trade detail drawer.
+- **15 new deterministic tests**: 11 for `thesis_status()` itself (`tests/test_thesis_status.py`), plus 4 integration tests (`tests/test_api_v1.py`) monkeypatching the trend lookup to verify the API wiring without touching the network — added after discovering the existing test fixture's one open trade was never actually exercised via `/journal/open` or `/journal/trade/{id}` by any prior test, which would have left this specific live-fetch code path completely unverified.
+
 ## Risk Engine Hard Gating (2026-07-12)
 
 Phase 3 of "Elite Advisor v2" — the daily-loss and max-open-trades limits stop being advisory-only and become real gates on the one path that ever journals a signal.

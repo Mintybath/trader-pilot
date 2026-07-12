@@ -129,6 +129,47 @@ def test_note_rejects_unknown_mistake_tag(client):
     assert "yolo" in response.json()["error"]["message"]
 
 
+def _fake_snapshot(trend=None, error=None):
+    from pipeline import TickerSnapshot
+
+    def _get(ticker, interval, period, cache):
+        return TickerSnapshot(ticker=ticker, trend=trend, error=error)
+
+    return _get
+
+
+def test_journal_open_includes_thesis_status_without_touching_the_network(client, monkeypatch):
+    # B.NS (trade #2 in the fixture) is still OPEN and predates trend_at_entry
+    # (the fixture's log_signal call doesn't pass it), so thesis_status must
+    # honestly report "unknown" -- there's nothing recorded to compare
+    # against, regardless of what the current trend read comes back as.
+    monkeypatch.setattr("server.routers.journal.get_scan_snapshot", _fake_snapshot(trend="downtrend"))
+    open_trades = client.get("/api/v1/journal/open").json()
+    b = next(t for t in open_trades if t["ticker"] == "B.NS")
+    assert b["thesis_status"]["status"] == "unknown"
+
+
+def test_journal_open_degrades_gracefully_when_trend_fetch_fails(client, monkeypatch):
+    monkeypatch.setattr("server.routers.journal.get_scan_snapshot", _fake_snapshot(error="rate limited"))
+    response = client.get("/api/v1/journal/open")
+    assert response.status_code == 200
+    b = next(t for t in response.json() if t["ticker"] == "B.NS")
+    assert b["thesis_status"]["status"] == "unknown"
+
+
+def test_trade_detail_open_trade_includes_thesis_status(client, monkeypatch):
+    monkeypatch.setattr("server.routers.journal.get_scan_snapshot", _fake_snapshot(trend="uptrend"))
+    detail = client.get("/api/v1/journal/trade/2").json()  # B.NS, still OPEN
+    assert detail["thesis_status"] is not None
+
+
+def test_trade_detail_closed_trade_has_no_thesis_status(client):
+    # trade #1 (A.NS) is closed in the fixture -- no live fetch should even
+    # be attempted for a settled trade, and thesis_status is simply None.
+    detail = client.get("/api/v1/journal/trade/1").json()
+    assert detail["thesis_status"] is None
+
+
 # --- analytics ---------------------------------------------------------------------
 
 

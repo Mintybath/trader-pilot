@@ -203,6 +203,7 @@ def get_ticker_snapshot(conn, ticker: str, glossary: GlossaryTracker) -> TickerS
                     target_price=stop_target["target"],
                     rule_fired=rule_fired,
                     explanation=explanation,
+                    trend_at_entry=trend,
                 )
                 snapshot.newly_logged = True
                 snapshot.stop_target = stop_target
