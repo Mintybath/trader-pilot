@@ -17,6 +17,18 @@ const SCORE_TONE = {
   Avoid: 'sell',
 }
 
+const STAR_COLOR = { Elite: 'var(--buy)', Excellent: 'var(--buy)', Good: 'var(--wait)', Weak: 'var(--no-trade)', Ignore: 'var(--sell)' }
+
+function Stars({ count = 1, label }) {
+  const color = STAR_COLOR[label] || 'var(--no-trade)'
+  return (
+    <span className="mono" style={{ fontSize: 11, letterSpacing: 1 }} title={label}>
+      <span style={{ color }}>{'★'.repeat(count)}</span>
+      <span style={{ color: 'var(--text-faint)' }}>{'★'.repeat(5 - count)}</span>
+    </span>
+  )
+}
+
 export default function OpportunityCard({ result, mode, delay = 0 }) {
   if (!result || result.error) {
     return (
@@ -46,6 +58,15 @@ export default function OpportunityCard({ result, mode, delay = 0 }) {
           </div>
           <div style={{ flex: 1 }} />
           {result.verdict ? <VerdictTag verdict={result.verdict} size={10} /> : null}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+          {result.stars != null ? <Stars count={result.stars} label={result.star_label} /> : null}
+          {result.company_name ? (
+            <span className="faint" style={{ fontSize: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {result.company_name}
+            </span>
+          ) : null}
         </div>
 
         {result.reason_summary ? (

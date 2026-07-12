@@ -168,6 +168,8 @@ All figures are expressed in R-multiples, never currency (there is no share-coun
 | `GET /api/v1/scanner/dashboard` | The Market Scanner landing page's 7 curated sections (Top Intraday/Swing/Long-Term Opportunities, Most Active, Highest Relative Volume, Recent Breakouts, Potential Reversals), computed from 3 underlying scans. |
 | `GET /api/v1/scanner/{ticker}?mode=intraday` | Full single-ticker detail (`mode` is one of `intraday`, `swing`, `long_term`) — the complete analysis plus scanner score/tags and the beginner explanation layer. Ticker must match a validated format or this returns `422`. |
 
+Every scan result's serialized JSON also carries a **Trade Quality** layer on top of the raw score: `stars` (1–5), `star_label` (Ignore/Weak/Good/Excellent/Elite), `elite_gate` (a `{condition: bool}` breakdown, only populated once a result reaches the Elite score band), `why_not_elite` (the specific failed condition, when 4-star), `why_higher_than_next` (a comparative sentence against the next-ranked result in the same sorted scan — only populated by `/intraday`, `/swing`, `/dashboard`, never the single-ticker `/{ticker}` route), `company_name`, `capital_required`, and `estimated_max_loss` (the last two from the existing position-size calculator, wired into every scan result using your account settings). See [USER_GUIDE.md § Scanner](USER_GUIDE.md#scanner) for what "Elite" actually requires.
+
 **Important:** the Scanner's routes are entirely read-only with respect to the paper-trading Journal. Scanning the universe (even hundreds of tickers) never writes a signal — only `/api/v1/analysis/{ticker}` can do that.
 
 ---

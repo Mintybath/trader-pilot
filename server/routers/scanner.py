@@ -148,7 +148,7 @@ def ticker_detail(ticker: str, mode: Mode = "intraday", conn: sqlite3.Connection
 
     settings = get_settings(conn)
     result = analyze(None, snap, settings=settings, interval=interval, regime=get_regime(conn))
-    scan_result = to_scan_result(result, mode, quote=None)
+    scan_result = to_scan_result(result, mode, quote=None, settings=settings)
 
     return {
         "mode": mode,

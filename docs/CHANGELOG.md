@@ -2,6 +2,15 @@
 
 TraderPilot AI's build history, grouped by development phase. Each entry reflects an actual commit in the project's git history — nothing here is a forward-looking promise (see [ROADMAP-style future ideas in USER_GUIDE.md § Feature Reference](USER_GUIDE.md#feature-reference) for anything not yet built).
 
+## Trade Quality / Star Rating Layer (2026-07-12)
+
+Phase 2 of "Elite Advisor v2" — an explicit, gated ★☆☆☆☆–★★★★★ quality rating on top of the Scanner's existing 0–100 score, plus previously-computed-but-unwired risk numbers now shown on every card.
+
+- **`scanner/quality.py`** — `star_rating()` (Elite requires trend/volume/regime agreement, acceptable risk-reward, no nearby opposing level, and no major counter-argument — not just a high score) and `compare_to_next()` ("why does this stock rank above the next one").
+- **`scanner/engine.py`** — wired `risk.position.position_size()` into every scan result (`capital_required`, `estimated_max_loss`, using your actual account settings) and `market_data`'s metadata lookup for `company_name` — both previously computed elsewhere in the app but never surfaced on scan results.
+- **Frontend** — a star badge and company name on every `OpportunityCard`; a "Why this stock?" panel on Scanner Detail showing the full Elite-gate breakdown.
+- **19 new deterministic tests** (`tests/test_scanner_quality.py`) covering every gate condition individually, plus `compare_to_next`.
+
 ## Market Regime Detection (2026-07-11)
 
 Phase 1 of the "Elite Advisor v2" initiative — a market-wide regime read shared across every ticker analysis, feeding a new `market_context` evidence family in the confluence engine.

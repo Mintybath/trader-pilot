@@ -334,3 +334,21 @@ REGIME_RESULT_TTL_SECONDS = 300
 # universe (not the real exchange, which has no free data feed for it), and
 # is labeled "universe breadth" everywhere for that reason.
 REGIME_BREADTH_SIGNIFICANT_PCT = 20.0
+
+# --- Trade Quality / Star Rating (scanner/quality.py) -----------------------
+
+# An "Elite" (5-star) setup's first target must clear at least this
+# risk-reward ratio -- a high evidence score alone isn't enough if the
+# reward on offer doesn't justify the risk.
+ELITE_MIN_RISK_REWARD = 1.5
+
+# A support/resistance level sitting closer than this many ATRs from entry,
+# against the trade's own direction (e.g. resistance just above a BUY),
+# disqualifies a setup from "Elite" -- room to run matters as much as the
+# evidence behind the entry.
+ELITE_LEVEL_BUFFER_ATR = 1.0
+
+# A single counter-argument Evidence item with weight at or above this
+# disqualifies a setup from "Elite" -- one strong piece of disagreeing
+# evidence is a real warning sign, no matter how good everything else looks.
+ELITE_MAX_COUNTER_WEIGHT = 1.0

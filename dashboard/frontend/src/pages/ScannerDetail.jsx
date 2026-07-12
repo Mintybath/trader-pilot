@@ -13,6 +13,29 @@ import Gauge from '../ui/Gauge'
 import { EmptyState, ErrorState, FreshnessBadge, GlassCard, Skeleton, SkeletonCard, Tag, VerdictTag } from '../ui/primitives'
 
 const num = (v, d = 2) => (v == null ? '--' : Number(v).toFixed(d))
+
+const STAR_COLOR = { Elite: 'var(--buy)', Excellent: 'var(--buy)', Good: 'var(--wait)', Weak: 'var(--no-trade)', Ignore: 'var(--sell)' }
+const GATE_LABELS = {
+  trend_agrees: 'Trend agrees with the verdict',
+  volume_agrees: 'Volume confirms the verdict',
+  regime_agrees: "Today's market regime agrees",
+  risk_reward_acceptable: 'Risk-reward clears the bar',
+  no_nearby_opposing_level: 'No opposing level too close to entry',
+  no_major_warning_signal: 'No single strong counter-argument',
+}
+
+function StarRow({ stars = 1, label }) {
+  const color = STAR_COLOR[label] || 'var(--no-trade)'
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <span className="mono" style={{ fontSize: 18, letterSpacing: 2 }}>
+        <span style={{ color }}>{'★'.repeat(stars)}</span>
+        <span style={{ color: 'var(--text-faint)' }}>{'★'.repeat(5 - stars)}</span>
+      </span>
+      <span className="mono" style={{ fontSize: 13, fontWeight: 700, color }}>{label}</span>
+    </div>
+  )
+}
 const MODES = [
   { value: 'intraday', label: 'Intraday' },
   { value: 'swing', label: 'Swing' },
@@ -116,9 +139,51 @@ function IntradaySwingDetail({ ticker, mode, payload }) {
               </table>
             ) : null}
             {scan.holding_time ? <div className="dim" style={{ fontSize: 11, marginTop: 10 }}>{scan.holding_time.note}</div> : null}
+            {scan.capital_required != null || scan.estimated_max_loss != null ? (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                <div>
+                  <div className="faint" style={{ fontSize: 10 }}>Capital required</div>
+                  <div className="mono" style={{ fontSize: 13, fontWeight: 650 }}>{num(scan.capital_required, 0)}</div>
+                </div>
+                <div>
+                  <div className="faint" style={{ fontSize: 10 }}>Est. max loss</div>
+                  <div className="mono c-sell" style={{ fontSize: 13, fontWeight: 650 }}>{num(scan.estimated_max_loss, 0)}</div>
+                </div>
+              </div>
+            ) : null}
           </GlassCard>
         </div>
       </div>
+
+      <GlassCard>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div className="label">Why this stock?</div>
+          <StarRow stars={scan.stars} label={scan.star_label} />
+        </div>
+        {scan.elite_gate && Object.keys(scan.elite_gate).length ? (
+          <div style={{ display: 'grid', gap: 6, marginBottom: scan.why_not_elite || scan.why_higher_than_next ? 12 : 0 }}>
+            {Object.entries(scan.elite_gate).map(([key, passed]) => (
+              <div key={key} style={{ display: 'flex', gap: 8, fontSize: 12.5 }}>
+                <span className={passed ? 'c-buy' : 'c-sell'}>{passed ? '✓' : '✗'}</span>
+                <span className="dim">{GATE_LABELS[key] || key}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {scan.why_not_elite ? (
+          <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.6 }}>
+            <b>Why not Elite:</b> {scan.why_not_elite}
+          </div>
+        ) : null}
+        {scan.why_higher_than_next ? (
+          <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.6, marginTop: 6 }}>{scan.why_higher_than_next}</div>
+        ) : null}
+        {!Object.keys(scan.elite_gate || {}).length && !scan.why_not_elite && !scan.why_higher_than_next ? (
+          <div className="faint" style={{ fontSize: 12 }}>
+            Below the Elite/Excellent score band -- see the reasoning panel below for the full evidence breakdown.
+          </div>
+        ) : null}
+      </GlassCard>
 
       {beginner?.explain_like_new ? (
         <GlassCard>

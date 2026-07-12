@@ -251,7 +251,12 @@ def serialize_scan_result(r) -> dict:
             "error": None,
             "score": r.score,
             "label": r.label,
+            "stars": r.stars,
+            "star_label": r.star_label,
+            "elite_gate": r.elite_gate,
+            "why_not_elite": r.why_not_elite,
             "verdict": r.verdict,
+            "company_name": r.company_name,
             "current_price": safe_float(r.current_price),
             "entry": safe_float(r.entry),
             "stop": safe_float(r.stop),
@@ -261,6 +266,8 @@ def serialize_scan_result(r) -> dict:
             "confidence": r.confidence,
             "holding_time": r.holding_time,
             "invalidation": r.invalidation,
+            "capital_required": safe_float(r.capital_required),
+            "estimated_max_loss": safe_float(r.estimated_max_loss),
             "vol_ratio": safe_float(r.vol_ratio),
             "relative_volume": safe_float(r.relative_volume),
             "volume_confirmation": r.volume_confirmation,
@@ -269,6 +276,7 @@ def serialize_scan_result(r) -> dict:
             "momentum_status": r.momentum_status,
             "reason_summary": r.reason_summary,
             "tags": r.tags,
+            "why_higher_than_next": r.why_higher_than_next,
         }
     )
 

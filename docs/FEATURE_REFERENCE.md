@@ -190,6 +190,18 @@ All figures in R-multiples only (see [GLOSSARY.md](GLOSSARY.md#risk-and-r-multip
 - **Purpose:** Rank scanned tickers by evidence quality.
 - **How it works:** BUY/SELL verdicts score by confidence directly; WAIT is capped at `min(45, confidence × 0.5)`; NO_TRADE always scores 0. Results sort by score, descending.
 
+### Trade Quality / Star Rating
+- **Purpose:** Replace a bare 0–100 score with an explicit, gated ★☆☆☆☆–★★★★★ quality label, so a high score alone can't claim the top rating without also clearing a concrete evidence-quality bar.
+- **How it works:** `scanner/quality.py` maps the same score bands used for score labels onto stars 1–4 (Ignore/Weak/Good/Excellent). The 5th star ("Elite") requires an *additional* explicit gate on top of a ≥85 score: trend-family evidence agrees with the verdict, volume-family evidence agrees, today's market regime agrees, the first target's risk-reward clears 1.5:1, no opposing support/resistance level sits within 1 ATR of entry, and no single counter-argument carries enough weight to count as a major warning sign. A family with no evidence at all (e.g. `market_context` on a Range Bound day) counts as agreeing, not failing, since there's nothing to disagree with.
+- **Outputs:** `stars`, `star_label`, and — for results in the Elite score band — `elite_gate` (a pass/fail breakdown of all six conditions) and, if one failed, `why_not_elite` naming exactly which one.
+- **Limitations:** A high score with a poor risk-reward or a level sitting right in the way will cap at 4-star "Excellent," never 5-star "Elite," no matter how strong the raw evidence agreement is — this is by design, not a bug.
+- **Example:** a 92-scored BUY setup with only 0.3–0.6:1 risk-reward on its targets (below the 1.5:1 bar) and resistance sitting inside 1 ATR of entry stays at 4 stars, with `why_not_elite` naming the risk-reward shortfall.
+
+### Why this stock?
+- **Purpose:** Explain why one scan result ranks above the very next one in the same sorted list.
+- **How it works:** After a scan sorts its results by score, each result (except the last) is compared to its immediate successor: which evidence families contributed the most additional bull/bear weight, translated into one comparative sentence (e.g. "scored higher than TICKER on trend alignment and volume confirmation"). Falls back to a confidence-percentage comparison when no single family clearly favors the higher-ranked result.
+- **Limitations:** Only ever compares two results from the exact same scan (same mode, same universe, same candle window) — never claims one ticker will outperform another, only that more evidence currently agrees. Not available on the single-ticker detail route, only within a full ranked scan.
+
 ### Strategy tags & filtering
 - **Purpose:** Let you narrow scan results to a specific style of setup.
 - **How it works:** 14 boolean tags (Momentum, Breakout, Reversal, Pullback, Trend Following, Mean Reversion, Low Risk, High Volume, Large/Mid/Small Cap, ETF, Index, Crypto), each derived from already-computed values; multiple selected filters combine with AND logic.
