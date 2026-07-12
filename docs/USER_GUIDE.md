@@ -727,6 +727,15 @@ All figures in R-multiples (never currency — there's no share-count data in th
 - **By rule condition** — which specific combination of trigger conditions tends to work.
 - **By mistake tag** — the single most actionable table: net R and win rate for every mistake tag ever used, including an explicit "(no mistakes tagged)" bucket for direct comparison.
 
+## Personal Coach
+
+Below the breakdown tables, the Personal Coach analyzes your journal for recurring patterns and headlines the single most costly one:
+
+- **Highest-impact pattern** — whichever pattern (auto-detected or self-tagged) has cost you the most net R is called out explicitly, by name, with the exact R impact and trade count. If nothing found is currently costing you R, it says so plainly rather than manufacturing a concern.
+- **Counter-trend entries (auto-detected)** — the one pattern this app detects automatically rather than relying on your own tagging: it compares each closed trade's direction against the trend that was recorded at the moment it was logged (only available for trades logged after this feature shipped — older trades are honestly excluded, never guessed). Reports how many of your trades were entered against the prevailing trend and what that's cost you in R, compared to trades that went with the trend.
+- **Is a tagged habit improving or worsening?** — for every mistake tag you've ever applied, compares your most recent 10 tagged trades' average R against the 10 before that, labeling the trend "improving," "worsening," or "steady." This answers a question the plain mistake-tag breakdown can't: not just "has this cost me R overall," but "am I getting better or worse at it lately."
+- **Everything else stays honest self-report.** Patterns like "entering too early," "oversized positions," or "moved stop wider" have no reliable signal anywhere in the stored data to infer automatically (there's no position-size or post-entry price-excursion tracking in this journal) — the Coach reports on those exactly as you tagged them, never fabricating a detection that isn't really there.
+
 ## How to improve based on analytics
 
 1. Start with the "by mistake tag" table. If one tag dominates your losing R, that's the single highest-leverage behavior to fix — no indicator change will help as much as not doing that thing.

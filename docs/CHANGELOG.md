@@ -2,6 +2,20 @@
 
 TraderPilot AI's build history, grouped by development phase. Each entry reflects an actual commit in the project's git history — nothing here is a forward-looking promise (see [ROADMAP-style future ideas in USER_GUIDE.md § Feature Reference](USER_GUIDE.md#feature-reference) for anything not yet built).
 
+## Personal Coach (2026-07-12)
+
+Phase 6 (final phase) of "Elite Advisor v2" — real coaching over the journal: genuine auto-detection where the data supports it, honest reliance on the user's own mistake tags everywhere else.
+
+- **`analytics/coach.py`** (sibling to `analytics/breakdown.py`, reusing its `by_mistake_tag()` output as a base):
+  - `counter_trend_rate()` — the one new auto-detected pattern: compares each closed trade's direction against its `trend_at_entry` (Phase 4's column) to find counter-trend entries, with their combined net-R cost, honestly excluding trades logged before that column existed.
+  - `mistake_trend()` — adds a recency dimension to the existing mistake-tag breakdown (most-recent-10 vs. prior-10 trades per tag) to show whether a self-tagged habit is improving or worsening, not just how costly it's been overall.
+  - `top_coaching_insight()` — headlines the single highest-net-R-impact pattern (auto-detected or tagged) across both, or an honest "nothing found is costing you R yet" when there's nothing to flag.
+- **`GET /api/v1/analytics/coach`** — new endpoint.
+- **Frontend** — a "Personal Coach" section on the Analytics page, below the existing breakdown tables.
+- **14 new deterministic tests** (`tests/test_coach.py`).
+
+This closes out the "Elite Advisor v2" initiative's six phases: Market Regime Detection, Trade Quality/Star Rating, Risk Engine Hard Gating, Live Trade Assistant + Entry-Context Capture, NO TRADE Day-Level Engine, and Personal Coach — each independently tested, verified live, and committed in sequence. Full suite: 394 passed.
+
 ## NO TRADE Day-Level Engine (2026-07-12)
 
 Phase 5 of "Elite Advisor v2" — a single, prominent "Today's Recommendation" (TRADE/NO_TRADE) for the whole session, distinct from any one ticker's own per-candle verdict.

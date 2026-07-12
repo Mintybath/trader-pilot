@@ -169,6 +169,13 @@ See [USER_GUIDE.md § Every Indicator](USER_GUIDE.md#every-indicator) and the Sc
 
 All figures in R-multiples only (see [GLOSSARY.md](GLOSSARY.md#risk-and-r-multiples) if unfamiliar). Covers: win rate, net R, profit factor, expectancy, average win/loss R, max drawdown, Sharpe ratio (shown only once ≥20 closed trades exist), streaks, an equity curve, an R-distribution histogram, a daily calendar heatmap, and breakdowns by ticker, signal direction, rule condition, and mistake tag. See [USER_GUIDE.md § Analytics](USER_GUIDE.md#analytics) for full detail on each.
 
+### Personal Coach
+- **Purpose:** Turn the journal into actionable coaching — real auto-detection where the data genuinely supports it, honest reliance on your own mistake tags everywhere else.
+- **How it works:** `analytics/coach.py`'s `counter_trend_rate()` compares each closed trade's direction against its recorded `trend_at_entry` (only present for trades logged after the Live Trade Assistant shipped) to auto-detect counter-trend entries — the one pattern this app infers without any manual tagging. `mistake_trend()` adds a recency dimension to the existing mistake-tag breakdown, splitting each tag's trades into the most-recent 10 vs. the 10 before that to show whether a habit is improving or worsening. `top_coaching_insight()` picks the single most costly pattern (by net R) across both to headline.
+- **Outputs:** a headline insight (or an honest "nothing found is costing you R yet"), the counter-trend read, and a per-tag improving/worsening/steady trend.
+- **Limitations:** Only counter-trend entries are auto-detected. Patterns like "entering too early," "oversized positions," or "moved stop wider" have no reliable signal anywhere in the stored data (no position-size or post-entry price-excursion tracking exists in this journal) — the Coach reports on those exactly as self-tagged, never fabricating a detection that isn't really there. The trend comparison needs at least one trade in each of the two 10-trade windows to report anything beyond "not enough history yet."
+- **Example:** "3 of your last 8 trades with recorded entry-trend data were entered against the prevailing trend, for a combined net -2.40R (vs. +1.10R from 5 with-trend trades)."
+
 ---
 
 ## Market Regime Detection

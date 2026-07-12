@@ -72,6 +72,7 @@ export const api = {
   analyticsCalendar: () => get('/api/v1/analytics/calendar'),
   analyticsDistribution: () => get('/api/v1/analytics/distribution'),
   analyticsBreakdown: () => get('/api/v1/analytics/breakdown'),
+  analyticsCoach: () => get('/api/v1/analytics/coach'),
 
   scannerDashboard: () => get('/api/v1/scanner/dashboard'),
   scannerFilters: () => get('/api/v1/scanner/filters'),

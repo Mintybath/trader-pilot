@@ -113,12 +113,65 @@ function BreakdownTable({ title, rows, keyLabel }) {
   )
 }
 
+const TREND_TONE = { improving: 'c-buy', worsening: 'c-sell', steady: 'dim' }
+
+function CoachSection({ coach }) {
+  if (!coach) return <SkeletonCard lines={3} />
+  const { counter_trend: ct, mistake_trend: trend, top_insight: top } = coach
+
+  return (
+    <GlassCard>
+      <div className="label" style={{ marginBottom: 10 }}>Personal Coach</div>
+
+      {top ? (
+        <div style={{ marginBottom: 14, padding: 12, borderRadius: 10, background: 'rgba(255,84,112,0.06)', border: '1px solid rgba(255,84,112,0.25)' }}>
+          <div className="c-sell" style={{ fontWeight: 700, fontSize: 12.5 }}>
+            Highest-impact pattern: {top.pattern.replaceAll('_', ' ')} ({top.net_r_impact >= 0 ? '+' : ''}{top.net_r_impact.toFixed(2)}R over {top.trade_count} trade{top.trade_count === 1 ? '' : 's'})
+          </div>
+          <div className="dim" style={{ fontSize: 12, marginTop: 4, lineHeight: 1.6 }}>{top.note}</div>
+        </div>
+      ) : (
+        <div className="c-buy" style={{ fontSize: 12.5, marginBottom: 14 }}>
+          Nothing found is costing you R right now — no single pattern stands out as a problem yet.
+        </div>
+      )}
+
+      <div style={{ marginBottom: 14 }}>
+        <div className="faint" style={{ fontSize: 11, marginBottom: 4 }}>Counter-trend entries (auto-detected)</div>
+        <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.6 }}>{ct?.note}</div>
+      </div>
+
+      {trend?.length ? (
+        <div>
+          <div className="faint" style={{ fontSize: 11, marginBottom: 6 }}>Is a tagged habit improving or worsening?</div>
+          <div style={{ display: 'grid', gap: 6 }}>
+            {trend.map((t) => (
+              <div key={t.tag} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12 }}>
+                <span style={{ fontWeight: 650, minWidth: 130 }}>{t.tag.replaceAll('_', ' ')}</span>
+                <span className="faint">{t.total_trades} trade(s)</span>
+                {t.trend ? (
+                  <span className={TREND_TONE[t.trend] || 'dim'} style={{ textTransform: 'capitalize' }}>
+                    {t.trend} (recent {t.recent_avg_r >= 0 ? '+' : ''}{t.recent_avg_r.toFixed(2)}R vs. prior {t.prior_avg_r >= 0 ? '+' : ''}{t.prior_avg_r.toFixed(2)}R)
+                  </span>
+                ) : (
+                  <span className="faint">not enough history yet to compare</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </GlassCard>
+  )
+}
+
 export default function Analytics() {
   const summary = useQuery('analytics:summary', api.analyticsSummary, { ttl: 60_000 })
   const equity = useQuery('analytics:equity', api.analyticsEquity, { ttl: 60_000 })
   const calendar = useQuery('analytics:calendar', api.analyticsCalendar, { ttl: 60_000 })
   const distribution = useQuery('analytics:distribution', api.analyticsDistribution, { ttl: 60_000 })
   const breakdown = useQuery('analytics:breakdown', api.analyticsBreakdown, { ttl: 60_000 })
+  const coach = useQuery('analytics:coach', api.analyticsCoach, { ttl: 60_000 })
 
   const s = summary.data
 
@@ -161,6 +214,8 @@ export default function Analytics() {
         <BreakdownTable title="By rule condition" rows={breakdown.data?.by_rule_condition} keyLabel="condition" />
         <BreakdownTable title="Mistake analysis" rows={breakdown.data?.by_mistake_tag} keyLabel="mistake" />
       </div>
+
+      <CoachSection coach={coach.data} />
     </div>
   )
 }
