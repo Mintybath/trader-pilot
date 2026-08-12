@@ -11,7 +11,7 @@ and user-extensible without changing code," reusing CRUD that already
 exists rather than building a parallel mechanism.
 """
 
-import sqlite3
+from supabase import Client
 
 from scanner.universe_seed import DEFAULT_SCAN_UNIVERSE
 from userdata.store import (
@@ -20,20 +20,18 @@ from userdata.store import (
     get_or_create_watchlist_id,
     get_watchlist_items,
     remove_watchlist_item,
+    watchlist_id_by_name,
 )
 
 
-def ensure_scanner_universe_seeded(conn: sqlite3.Connection) -> None:
+def ensure_scanner_universe_seeded(conn: Client) -> None:
     """Idempotent: seeds the curated default list into "Scanner Universe"
     only if that watchlist doesn't exist yet. Once created (even if the
     user has since removed every symbol from it), never reseeds -- an
     empty universe the user deliberately emptied stays empty, the same
     "the user's edits are the source of truth after first run" contract
     config.WATCHLIST's own one-time seeding already established."""
-    existing = conn.execute(
-        "SELECT id FROM watchlists WHERE name = ?", (SCANNER_UNIVERSE_LIST_NAME,)
-    ).fetchone()
-    if existing is not None:
+    if watchlist_id_by_name(conn, SCANNER_UNIVERSE_LIST_NAME) is not None:
         return
 
     universe_id = get_or_create_watchlist_id(conn, SCANNER_UNIVERSE_LIST_NAME)
@@ -41,20 +39,20 @@ def ensure_scanner_universe_seeded(conn: sqlite3.Connection) -> None:
         add_watchlist_item(conn, universe_id, ticker)
 
 
-def get_scan_universe(conn: sqlite3.Connection) -> list[str]:
+def get_scan_universe(conn: Client) -> list[str]:
     """The tickers the scanner currently evaluates, in list order."""
     ensure_scanner_universe_seeded(conn)
     universe_id = get_or_create_watchlist_id(conn, SCANNER_UNIVERSE_LIST_NAME)
     return [item["ticker"] for item in get_watchlist_items(conn, universe_id)]
 
 
-def add_to_universe(conn: sqlite3.Connection, ticker: str) -> dict:
+def add_to_universe(conn: Client, ticker: str) -> dict:
     ensure_scanner_universe_seeded(conn)
     universe_id = get_or_create_watchlist_id(conn, SCANNER_UNIVERSE_LIST_NAME)
     return add_watchlist_item(conn, universe_id, ticker)
 
 
-def remove_from_universe(conn: sqlite3.Connection, ticker: str) -> bool:
+def remove_from_universe(conn: Client, ticker: str) -> bool:
     ensure_scanner_universe_seeded(conn)
     universe_id = get_or_create_watchlist_id(conn, SCANNER_UNIVERSE_LIST_NAME)
     return remove_watchlist_item(conn, universe_id, ticker)

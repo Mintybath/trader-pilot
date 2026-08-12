@@ -1,8 +1,7 @@
 """server/routers/meta.py -- health check and safe public config."""
 
-import sqlite3
-
 from fastapi import APIRouter, Depends
+from supabase import Client
 
 import config
 from server.deps import get_db
@@ -12,8 +11,8 @@ router = APIRouter(prefix="/api/v1/meta", tags=["meta"])
 
 
 @router.get("/health")
-def health(conn: sqlite3.Connection = Depends(get_db)):
-    conn.execute("SELECT 1")
+def health(conn: Client = Depends(get_db)):
+    conn.table("settings").select("key").limit(1).execute()
     return {"status": "ok", "app": "TraderPilot AI", "db": "ok"}
 
 

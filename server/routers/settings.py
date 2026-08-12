@@ -2,7 +2,7 @@
 (userdata.store.SETTING_SPECS) is the actual gatekeeper; unknown keys and
 out-of-range values are rejected there with a 422."""
 
-import sqlite3
+from supabase import Client
 
 from fastapi import APIRouter, Body, Depends
 
@@ -13,10 +13,10 @@ router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 
 @router.get("")
-def read_settings(conn: sqlite3.Connection = Depends(get_db)):
+def read_settings(conn: Client = Depends(get_db)):
     return get_settings(conn)
 
 
 @router.put("")
-def update_settings(updates: dict = Body(...), conn: sqlite3.Connection = Depends(get_db)):
+def update_settings(updates: dict = Body(...), conn: Client = Depends(get_db)):
     return set_settings(conn, updates)

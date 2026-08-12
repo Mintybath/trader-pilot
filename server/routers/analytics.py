@@ -1,7 +1,7 @@
 """server/routers/analytics.py -- journal performance analytics. Pure reads:
 join journal rows with compute_r_multiple, hand to analytics/*."""
 
-import sqlite3
+from supabase import Client
 
 from fastapi import APIRouter, Depends
 
@@ -23,27 +23,27 @@ def _trades_with_r(conn) -> list[dict]:
 
 
 @router.get("/summary")
-def analytics_summary(conn: sqlite3.Connection = Depends(get_db)):
+def analytics_summary(conn: Client = Depends(get_db)):
     return summary(_trades_with_r(conn))
 
 
 @router.get("/equity")
-def analytics_equity(conn: sqlite3.Connection = Depends(get_db)):
+def analytics_equity(conn: Client = Depends(get_db)):
     return {"curve": equity_curve(_trades_with_r(conn))}
 
 
 @router.get("/calendar")
-def analytics_calendar(conn: sqlite3.Connection = Depends(get_db)):
+def analytics_calendar(conn: Client = Depends(get_db)):
     return {"days": daily_calendar(_trades_with_r(conn))}
 
 
 @router.get("/distribution")
-def analytics_distribution(conn: sqlite3.Connection = Depends(get_db)):
+def analytics_distribution(conn: Client = Depends(get_db)):
     return {"bins": r_distribution(_trades_with_r(conn))}
 
 
 @router.get("/breakdown")
-def analytics_breakdown(conn: sqlite3.Connection = Depends(get_db)):
+def analytics_breakdown(conn: Client = Depends(get_db)):
     trades = _trades_with_r(conn)
     return {
         "by_ticker": by_ticker(trades),
@@ -54,7 +54,7 @@ def analytics_breakdown(conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/coach")
-def analytics_coach(conn: sqlite3.Connection = Depends(get_db)):
+def analytics_coach(conn: Client = Depends(get_db)):
     trades = _trades_with_r(conn)
     notes = get_trade_notes(conn)
     return {

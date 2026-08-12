@@ -542,6 +542,19 @@ export default function Help() {
         ) : null}
       </GlassCard>
 
+      <GlassCard style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: 240 }}>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>New to TraderPilot? Start with the Interactive User Guide</div>
+          <div className="dim" style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.6 }}>
+            A complete, beginner-friendly walkthrough of every page, every indicator, every workflow, and every term —
+            with a searchable glossary, FAQ, and troubleshooting, all in one place.
+          </div>
+        </div>
+        <a className="btn primary" href="/guide.html" target="_blank" rel="noopener" style={{ textDecoration: 'none' }}>
+          Open Interactive Guide →
+        </a>
+      </GlassCard>
+
       <input
         className="input"
         placeholder='Search help articles (e.g. "stop loss", "confidence", "rate limit")...'

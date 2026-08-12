@@ -8,6 +8,8 @@ here rather than hard-coding numbers, so if you want to experiment (e.g.
 you do it.
 """
 
+import os
+
 # --- What to watch ---------------------------------------------------------
 
 # NIFTY 50 index, Yahoo Finance ticker. Included in every report as a market
@@ -106,9 +108,17 @@ SCALE_OUT_TRIGGER_PCT_TO_TARGET = 0.5
 # take half off, let the rest continue toward the original target.
 SCALE_OUT_POSITION_PCT = 0.5
 
-# --- Storage -------------------------------------------------------------
+# --- Storage (Supabase) ---------------------------------------------------
 
-DB_PATH = "storage/journal.db"
+# Postgres-backed storage via Supabase's REST layer (PostgREST) -- replaced
+# the old local storage/journal.db SQLite file. Set these in the
+# environment before starting the server or CLI; the schema itself lives in
+# supabase/migrations/0001_init.sql and must be run once in the Supabase
+# SQL Editor (PostgREST has no way to run DDL). The service_role key (not
+# anon) is used everywhere here since this process is the trusted backend --
+# see that migration file for the RLS lockdown that key bypasses.
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 
 # --- Dashboard (dashboard/app.py) ----------------------------------------
 

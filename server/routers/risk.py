@@ -1,7 +1,7 @@
 """server/routers/risk.py -- the standalone position-size calculator and the
 account-level risk status (daily loss guard, open exposure)."""
 
-import sqlite3
+from supabase import Client
 from datetime import date
 
 from fastapi import APIRouter, Depends
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/v1/risk", tags=["risk"])
 
 
 @router.post("/position-size")
-def calculate_position(body: PositionSizeRequest, conn: sqlite3.Connection = Depends(get_db)):
+def calculate_position(body: PositionSizeRequest, conn: Client = Depends(get_db)):
     settings = get_settings(conn)
     plan = position_size(
         entry_price=body.entry_price,
@@ -29,7 +29,7 @@ def calculate_position(body: PositionSizeRequest, conn: sqlite3.Connection = Dep
 
 
 @router.get("/status")
-def risk_status(conn: sqlite3.Connection = Depends(get_db)):
+def risk_status(conn: Client = Depends(get_db)):
     settings = get_settings(conn)
     today = date.today().isoformat()
 

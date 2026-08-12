@@ -1,7 +1,7 @@
 """server/routers/analysis.py -- the full AI analysis for one ticker, plus
 the audit trail of past verdicts."""
 
-import sqlite3
+from supabase import Client
 
 from fastapi import APIRouter, Depends
 
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/v1/analysis", tags=["analysis"])
 
 
 @router.get("/{ticker}")
-def full_analysis(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
+def full_analysis(ticker: str, conn: Client = Depends(get_db)):
     ticker = ticker.upper()
     if not valid_ticker(ticker):
         raise ValueError(f"invalid ticker format: {ticker!r}")
@@ -46,7 +46,7 @@ def full_analysis(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/{ticker}/history")
-def verdict_history(ticker: str, limit: int = 100, conn: sqlite3.Connection = Depends(get_db)):
+def verdict_history(ticker: str, limit: int = 100, conn: Client = Depends(get_db)):
     ticker = ticker.upper()
     if not valid_ticker(ticker):
         raise ValueError(f"invalid ticker format: {ticker!r}")

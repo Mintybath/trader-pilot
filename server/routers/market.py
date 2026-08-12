@@ -2,7 +2,7 @@
 mini-snapshot per watchlist ticker. Uses the shared SnapshotCache, so this
 never multiplies yfinance traffic."""
 
-import sqlite3
+from supabase import Client
 
 from fastapi import APIRouter, Depends
 
@@ -40,7 +40,7 @@ def _mini(snap) -> dict:
 
 
 @router.get("/overview")
-def overview(conn: sqlite3.Connection = Depends(get_db)):
+def overview(conn: Client = Depends(get_db)):
     index_snap = snapshot_cache.get_index_snapshot(config.INDEX_TICKER)
 
     tickers = [w["ticker"] for w in get_watchlist(conn)]
@@ -50,7 +50,7 @@ def overview(conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/regime")
-def regime(conn: sqlite3.Connection = Depends(get_db)):
+def regime(conn: Client = Depends(get_db)):
     """Today's market-wide regime read (direction/volatility/day-type,
     reasoning, and suggested strategies) -- cached process-wide for
     config.REGIME_RESULT_TTL_SECONDS regardless of request volume."""

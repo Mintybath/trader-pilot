@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive User Guide — TraderPilot AI</title>
+<link rel="icon" href="/favicon.svg" />
+<style>
+:root {
+  --bg0: #050507; --bg1: #0a0a10; --bg2: #101018;
+  --glass: rgba(255,255,255,0.03); --glass-strong: rgba(255,255,255,0.055);
+  --border: rgba(255,255,255,0.07); --border-strong: rgba(255,255,255,0.14);
+  --text: #e8e9ee; --text-dim: #9a9db0; --text-faint: #5c5f72;
+  --accent-a: #37d5ff; --accent-b: #8b5cf6;
+  --accent-grad: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+  --buy: #34e0a1; --sell: #ff5470; --wait: #ffc14d; --no-trade: #9a9db0;
+  --buy-dim: rgba(52,224,161,0.12); --sell-dim: rgba(255,84,112,0.12); --wait-dim: rgba(255,193,77,0.12);
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --radius: 14px; --radius-sm: 9px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.45), 0 1px 2px rgba(0,0,0,0.6);
+  --ease: cubic-bezier(0.22,1,0.36,1);
+}
+* , *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; height: 100%; }
+html, body { overflow: hidden; } /* .main below is the one scrolling region -- same shell pattern the app itself uses */
+body {
+  margin: 0; height: 100%; background: var(--bg0); color: var(--text); font-family: var(--font-ui);
+  font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px circle at 15% -10%, rgba(55,213,255,0.08), transparent 60%),
+    radial-gradient(900px circle at 110% 10%, rgba(139,92,246,0.08), transparent 60%),
+    var(--bg0);
+}
+::selection { background: rgba(139,92,246,0.35); }
+a { color: var(--accent-a); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+.c-buy { color: var(--buy); } .c-sell { color: var(--sell); } .c-wait { color: var(--wait); } .c-no-trade { color: var(--no-trade); }
+.glass { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(14px); }
+.card { padding: 20px; margin: 18px 0; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--glass-strong); color: var(--text); font: 600 13px var(--font-ui);
+  cursor: pointer; text-decoration: none; transition: transform .15s var(--ease), border-color .15s, background .15s;
+}
+.btn:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.08); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent-grad); border: none; color: #06070c; }
+.input {
+  padding: 9px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: rgba(0,0,0,0.35); color: var(--text); font: 500 13px var(--font-ui); outline: none; width: 100%;
+  transition: border-color .15s;
+}
+.input:focus { border-color: var(--accent-a); }
+
+/* ---- term tooltip (pure CSS) ---- */
+.term { border-bottom: 1px dotted var(--accent-a); cursor: help; position: relative; color: var(--text); font-weight: 600; }
+.term::after {
+  content: attr(data-tip); position: absolute; bottom: 130%; left: 0; z-index: 80;
+  background: var(--bg2); border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 12px;
+  font-size: 12.5px; font-weight: 400; line-height: 1.55; color: var(--text-dim); white-space: normal;
+  width: max-content; max-width: 280px; box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .15s var(--ease), transform .15s var(--ease);
+}
+.term:hover::after, .term:focus::after { opacity: 1; transform: translateY(0); }
+
+/* ---- layout ---- */
+.shell { display: flex; max-width: 1400px; margin: 0 auto; height: 100vh; }
+.toc {
+  width: 272px; flex-shrink: 0; min-height: 0; height: 100vh; max-height: 100vh;
+  overflow-y: auto; padding: 20px 14px 40px; border-right: 1px solid var(--border);
+}
+.toc::-webkit-scrollbar { width: 8px; }
+.toc::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 6px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 18px; }
+.brand .mark {
+  width: 32px; height: 32px; border-radius: 9px; background: var(--accent-grad); display: grid; place-items: center;
+  font-weight: 800; color: #06070c; box-shadow: 0 0 18px rgba(89,141,255,0.45); flex-shrink: 0;
+}
+.progress-wrap { padding: 0 8px 16px; }
+.progress-track { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent-grad); transition: width .2s var(--ease); }
+.progress-label { font-size: 10.5px; color: var(--text-faint); margin-top: 6px; }
+.toc-search { padding: 0 8px 14px; }
+.toc-group { margin-bottom: 4px; }
+.toc-group-title { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); padding: 12px 10px 4px; }
+.toc a {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; text-decoration: none;
+  font-size: 12.5px; font-weight: 600; color: var(--text-dim); transition: background .15s, color .15s;
+}
+.toc a:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+.toc a.active { color: var(--text); background: rgba(255,255,255,0.07); border: 1px solid var(--border); padding: 6px 9px; }
+.toc a .ic { width: 16px; text-align: center; opacity: .85; flex-shrink: 0; }
+.toc a[data-hidden="1"] { display: none; }
+
+.main { flex: 1; min-width: 0; min-height: 0; height: 100vh; max-height: 100vh; overflow-y: auto; padding: 28px 40px 120px; scroll-behavior: smooth; }
+.hero { padding: 28px 4px 8px; }
+.hero h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.01em; }
+.hero p { margin: 0; color: var(--text-dim); max-width: 720px; font-size: 14.5px; }
+.hero .tags { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+section.chapter { padding-top: 26px; margin-top: 10px; border-top: 1px solid var(--border); scroll-margin-top: 20px; }
+section.chapter:first-of-type { border-top: none; }
+.chapter h2 { font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+.chapter h2 .ic { font-size: 18px; opacity: .8; }
+.chapter > .intro { color: var(--text-dim); font-size: 14px; max-width: 780px; margin-bottom: 18px; }
+h3 { font-size: 16px; margin: 22px 0 10px; }
+h4 { font-size: 13.5px; margin: 16px 0 6px; color: var(--text); }
+p { margin: 0 0 12px; }
+ul, ol { padding-left: 20px; margin: 0 0 12px; }
+li { margin-bottom: 6px; }
+code { font-family: var(--font-mono); background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 14px; margin: 14px 0; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 12px; margin: 14px 0; }
+
+/* accordion */
+details.acc { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; background: var(--glass); overflow: hidden; }
+details.acc summary {
+  list-style: none; cursor: pointer; padding: 13px 16px; font-weight: 650; font-size: 13.5px;
+  display: flex; align-items: center; gap: 10px; user-select: none;
+}
+details.acc summary::-webkit-details-marker { display: none; }
+details.acc summary::before { content: '▸'; color: var(--accent-a); transition: transform .15s var(--ease); flex-shrink: 0; }
+details.acc[open] summary::before { transform: rotate(90deg); }
+details.acc .body { padding: 2px 16px 16px 42px; color: var(--text-dim); font-size: 13.5px; }
+details.acc .body p:last-child { margin-bottom: 0; }
+.acc-meta { margin-left: auto; display: flex; gap: 6px; }
+.tagchip { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-faint); white-space: nowrap; }
+
+/* indicator/definition cards */
+.term-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--glass); }
+.term-card h4 { margin-top: 0; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+.term-card .row { display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; font-size: 12.5px; margin-top: 8px; }
+.term-card .row b { color: var(--text-faint); font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; align-self: start; padding-top: 2px; }
+.term-card .row span { color: var(--text-dim); }
+
+/* mockup sidebar (getting started tour) */
+.mockup { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.mockup-side {
+  width: 210px; border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--glass); flex-shrink: 0;
+}
+.mockup-side .mrow {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  color: var(--text-dim); cursor: pointer; transition: background .15s;
+}
+.mockup-side .mrow:hover, .mockup-side .mrow.hi { background: rgba(255,255,255,0.07); color: var(--text); }
+.mockup-side .mrow .ic { width: 16px; text-align: center; }
+.mockup-callouts { flex: 1; min-width: 260px; display: grid; gap: 10px; }
+.callout {
+  display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--glass); font-size: 12.5px; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.callout:hover { border-color: var(--accent-a); background: rgba(55,213,255,0.05); }
+.callout .n {
+  width: 20px; height: 20px; border-radius: 999px; background: var(--accent-grad); color: #06070c; font-weight: 800;
+  font-size: 11px; display: grid; place-items: center; flex-shrink: 0;
+}
+
+/* step list */
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 16px 0; }
+.steps > li { counter-increment: step; position: relative; padding: 4px 0 20px 42px; border-left: 2px solid var(--border); margin-left: 14px; }
+.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.steps > li::before {
+  content: counter(step); position: absolute; left: -15px; top: 0; width: 28px; height: 28px; border-radius: 999px;
+  background: var(--bg2); border: 2px solid var(--accent-a); color: var(--accent-a); font-weight: 800; font-size: 12.5px;
+  display: grid; place-items: center;
+}
+.steps h4 { margin: 0 0 6px; font-size: 14px; }
+
+/* search + glossary */
+.gterm { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--glass); }
+.gterm b { display: block; font-size: 13px; margin-bottom: 3px; }
+.gterm span { font-size: 12.5px; color: var(--text-dim); }
+mark { background: var(--accent-grad); color: #06070c; border-radius: 3px; padding: 0 2px; }
+[data-searchable][data-hidden="1"] { display: none !important; }
+
+/* verdict swatches */
+.verdict-tag {
+  font-family: var(--font-mono); font-weight: 800; font-size: 12px; letter-spacing: .03em; padding: 3px 11px;
+  border-radius: 999px; border: 1px solid currentColor;
+}
+
+.top-actions { position: sticky; top: 0; z-index: 30; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 0; }
+.footer-note { margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--text-faint); font-size: 12px; }
+
+@media (max-width: 900px) {
+  .toc { display: none; }
+  .main { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- ============================================================= -->
+  <!-- SIDEBAR TOC -->
+  <!-- ============================================================= -->
+  <nav class="toc" id="toc">
+    <div class="brand">
+      <div class="mark">T</div>
+      <div>
+        <div style="font-weight:700;font-size:13.5px;line-height:1.1">TraderPilot</div>
+        <div class="faint" style="font-size:9.5px;letter-spacing:.12em">INTERACTIVE GUIDE</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0% read</div>
+    </div>
+
+    <div class="toc-search">
+      <input class="input" id="tocSearch" placeholder="Search the guide…" autocomplete="off" />
+    </div>
+
+    <div class="toc-group">
+      <div class="toc-group-title">Start Here</div>
+      <a href="#getting-started" data-section="getting-started"><span class="ic">✦</span>Getting Started</a>
+      <a href="#verdicts" data-section="verdicts"><span class="ic">◆</span>BUY / WAIT / SELL / NO TRADE</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-group-title">Platform Tour</div>
+      <a href="#page-scanner" data-section="page-scanner"><span class="ic">⚡</span>Market Scanner</a>
+      <a href="#page-dashboard" data-section="page-dashboard"><span class="ic">◈</span>Dashboard</a>
+      <a href="#page-market" data-section="page-market"><span class="ic">◎</span>Market Overview</a>
+      <a href="#page-watchlist" data-section="page-watchlist"><span class="ic">☰</span>Watchlist</a>
+      <a href="#page-analysis" data-section="page-analysis"><span class="ic">⌖</span>Trade Analysis</a>
+      <a href="#page-journal" data-section="page-journal"><span class="ic">✎</span>Journal</a>
+      <a href="#page-analytics" data-section="page-analytics"><span class="ic">∿</span>Analytics</a>
+      <a href="#page-settings" data-section="page-settings"><span class="ic">⚙</span>Settings</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-group-title">The Engine</div>
+      <a href="#indicators" data-section="indicators"><span class="ic">#</span>Every Indicator</a>
+      <a href="#structure" data-section="structure"><span class="ic">▤</span>Structure &amp; Patterns</a>
+      <a href="#scanner-deep" data-section="scanner-deep"><span class="ic">★</span>How the Scanner Ranks</a>
+      <a href="#risk" data-section="risk"><span class="ic">⛨</span>Risk Management</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-group-title">Workflows</div>
+      <a href="#workflow-intraday" data-section="workflow-intraday"><span class="ic">1</span>Intraday</a>
+      <a href="#workflow-swing" data-section="workflow-swing"><span class="ic">2</span>Swing</a>
+      <a href="#workflow-longterm" data-section="workflow-longterm"><span class="ic">3</span>Long-Term</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-group-title">Reference</div>
+      <a href="#glossary" data-section="glossary"><span class="ic">▧</span>Glossary</a>
+      <a href="#faq" data-section="faq"><span class="ic">?</span>FAQ</a>
+      <a href="#troubleshooting" data-section="troubleshooting"><span class="ic">!</span>Troubleshooting</a>
+      <a href="#mistakes" data-section="mistakes"><span class="ic">✗</span>Beginner Mistakes</a>
+    </div>
+  </nav>
+
+  <!-- ============================================================= -->
+  <!-- MAIN CONTENT -->
+  <!-- ============================================================= -->
+  <main class="main" id="main">
+
+    <div class="top-actions">
+      <a class="btn" href="/#/help">Open in-app Help Center →</a>
+      <a class="btn primary" href="/#/">Back to app →</a>
+    </div>
+
+    <div class="hero">
+      <h1>Interactive User Guide</h1>
+      <p>
+        Everything in this guide describes TraderPilot AI exactly as it exists today — every page, button, indicator,
+        and number is real and inspectable in the running app. Nothing here is aspirational. Read top to bottom for a
+        complete education, or use the sidebar / search to jump straight to what you need.
+      </p>
+      <div class="tags">
+        <span class="pill c-buy" style="border-color:var(--buy)">Zero cost, zero broker</span>
+        <span class="pill c-wait" style="border-color:var(--wait)">Paper trading only</span>
+        <span class="pill" style="border-color:var(--border-strong);color:var(--text-dim)">No LLM — fully deterministic</span>
+      </div>
+    </div>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="getting-started" data-searchable>
+      <h2><span class="ic">✦</span>Getting Started</h2>
+      <p class="intro">
+        A step-by-step walkthrough from the moment you open TraderPilot AI to finishing your first trade analysis.
+        The sidebar mockup below mirrors the app's real sidebar exactly — click any row to jump to that page's full
+        explanation further down this guide.
+      </p>
+
+      <div class="mockup">
+        <div class="mockup-side">
+          <div class="mrow hi" onclick="location.hash='#page-scanner'"><span class="ic">⚡</span>Market Scanner</div>
+          <div class="mrow" onclick="location.hash='#page-dashboard'"><span class="ic">◈</span>Dashboard</div>
+          <div class="mrow" onclick="location.hash='#page-market'"><span class="ic">◎</span>Market Overview</div>
+          <div class="mrow" onclick="location.hash='#page-watchlist'"><span class="ic">☰</span>Watchlist</div>
+          <div class="mrow" onclick="location.hash='#page-analysis'"><span class="ic">⌖</span>Trade Analysis</div>
+          <div class="mrow" onclick="location.hash='#page-journal'"><span class="ic">✎</span>Journal</div>
+          <div class="mrow" onclick="location.hash='#page-analytics'"><span class="ic">∿</span>Analytics</div>
+          <div class="mrow" onclick="location.hash='#page-settings'"><span class="ic">⚙</span>Settings</div>
+        </div>
+        <div class="mockup-callouts">
+          <div class="callout" onclick="location.hash='#page-scanner'"><span class="n">1</span><div><b>Market Scanner</b> is the landing page. It opens automatically and starts ranking the whole stock universe the moment you load the app.</div></div>
+          <div class="callout" onclick="location.hash='#page-dashboard'"><span class="n">2</span><div><b>Dashboard</b> is where your own personal watchlist and any open paper trades live.</div></div>
+          <div class="callout" onclick="location.hash='#page-analysis'"><span class="n">3</span><div><b>Trade Analysis</b> is the deep-dive page — this is where a real signal actually gets logged.</div></div>
+          <div class="callout" onclick="location.hash='#page-journal'"><span class="n">4</span><div><b>Journal</b> shows every logged trade and lets you review it afterwards.</div></div>
+          <div class="callout" onclick="location.hash='#page-analytics'"><span class="n">5</span><div><b>Analytics</b> turns your closed trades into statistics and coaching.</div></div>
+        </div>
+      </div>
+
+      <h3>First launch, step by step</h3>
+      <ol class="steps">
+        <li>
+          <h4>Onboarding (first time only)</h4>
+          <p>The very first time you open the app you'll see an 8-step animated introduction covering tickers,
+          timeframes, running an analysis, <span class="term" data-tip="Confidence measures how much computed evidence agrees with a verdict. It is never a probability of profit.">confidence</span>,
+          stop-losses, risk, trade tracking, and journaling. You can skip it, and replay it later from
+          <b>Settings → Replay onboarding</b>.</p>
+        </li>
+        <li>
+          <h4>You land on the Market Scanner</h4>
+          <p>This is the home page. It's already scanning roughly 164 NSE stocks and ETFs in the background, ranking
+          them by how much evidence currently supports a trade. At the very top you'll see two banners: <b>Today's
+          Recommendation</b> (TRADE or NO TRADE for the whole day) and <b>Today's Regime</b> (what kind of market day
+          it is).</p>
+        </li>
+        <li>
+          <h4>Pick a candidate</h4>
+          <p>Scroll the "Top Intraday Opportunities" row (or Swing, or Long-Term) and click any card. Higher star
+          ratings and score are worth a closer look — but always read the full detail page before deciding
+          anything.</p>
+        </li>
+        <li>
+          <h4>Read the full analysis</h4>
+          <p>The detail page shows a candlestick chart, a confidence gauge, a complete trade plan (entry/stop/targets),
+          and a plain-English reasoning panel explaining exactly why the evidence leans the way it does.</p>
+        </li>
+        <li>
+          <h4>Check Trade Analysis for your own watchlist</h4>
+          <p>The Scanner is a preview — it never writes anything to your Journal. If a ticker on your own personal
+          watchlist genuinely triggers a BUY or SELL, visiting <b>Trade Analysis</b> (or running the CLI) for that
+          ticker is what actually logs it as a real paper trade.</p>
+        </li>
+        <li>
+          <h4>Let the app manage the trade</h4>
+          <p>Once logged, TraderPilot automatically moves your stop to breakeven and recommends scaling out as the
+          trade progresses — you don't have to do anything for this to happen.</p>
+        </li>
+        <li>
+          <h4>Review it afterwards</h4>
+          <p>When the trade closes (stop or target hit), open it in the <b>Journal</b>, write a note, tag any
+          mistakes honestly, and rate it. Over time, <b>Analytics</b> turns this history into real feedback.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="verdicts" data-searchable>
+      <h2><span class="ic">◆</span>Understanding BUY / WAIT / SELL / NO TRADE</h2>
+      <p class="intro">Every ticker gets exactly one of four verdicts. Understanding what each one really means — and
+      what it doesn't — is the single most important thing to learn before using this app.</p>
+
+      <div class="grid2">
+        <div class="term-card">
+          <h4><span class="verdict-tag c-buy" style="border-color:var(--buy)">BUY</span></h4>
+          <p style="margin-top:10px">All four of the rule engine's bullish conditions fired on this candle at once:
+          a fresh RSI cross above 55, price above VWAP, volume above 1.2× its average, and MACD above its signal
+          line. This is a real trigger — it's what gets logged to your Journal.</p>
+        </div>
+        <div class="term-card">
+          <h4><span class="verdict-tag c-sell" style="border-color:var(--sell)">SELL</span></h4>
+          <p style="margin-top:10px">The exact mirror: a fresh RSI cross below 45, price below VWAP, elevated
+          volume, and MACD below its signal line — all at once.</p>
+        </div>
+        <div class="term-card">
+          <h4><span class="verdict-tag c-wait" style="border-color:var(--wait)">WAIT</span></h4>
+          <p style="margin-top:10px">No trigger fired, but conditions aren't classified as bad either. The engine is
+          actively watching — there's simply nothing to act on this candle.</p>
+        </div>
+        <div class="term-card">
+          <h4><span class="verdict-tag c-no-trade" style="border-color:var(--no-trade)">NO TRADE</span></h4>
+          <p style="margin-top:10px">A stronger statement than WAIT: trend strength (<span class="term" data-tip="ADX (Average Directional Index) measures how strong a trend is, 0-100, regardless of direction.">ADX</span>)
+          is below 20 <i>and</i> relative volume is below 0.8× at the same time — the market itself is judged too
+          quiet and directionless to trust anything that might trigger.</p>
+        </div>
+      </div>
+
+      <h3>Confidence is not a probability</h3>
+      <p>Whenever you see a confidence percentage (or an opportunity score, or a star rating), it measures
+      <b>how much of the computed evidence agrees</b> — never a prediction of what will happen next. A confidence of
+      85% means most of ~24 possible indicator/structure/pattern signals currently point the same direction. It does
+      not mean "an 85% chance of winning." Nobody, including this app, can know that.</p>
+      <p>To stop a handful of similar indicators from faking broad agreement, evidence is grouped into <b>seven
+      families</b> (momentum, trend, volume, volatility, structure, patterns, and market context) and each family's
+      contribution is capped — so six correlated momentum oscillators all nodding along only count as roughly one
+      family's worth of confirmation, not six.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-scanner" data-searchable>
+      <h2><span class="ic">⚡</span>Page: Market Scanner</h2>
+      <p class="intro"><b>Location:</b> first item in the sidebar, and the page the app opens to by default.</p>
+
+      <h3>What's on this page</h3>
+      <ul>
+        <li><b>Today's Recommendation banner</b> — a single TRADE / NO TRADE call for the whole session, separate
+        from any one stock's own verdict. It names the single best-available setup found anywhere in the scan, and
+        appears at the very top so you know at a glance whether today is worth hunting for trades.</li>
+        <li><b>Today's Regime banner</b> — right below it: a direction read (e.g. "Strong Bull Trend" or "Range
+        Bound"), a volatility read (from India VIX), and a day-type read (Trend Day / Mean Reversion Day /
+        Undetermined), each with its own plain-English reasoning, plus which strategies today's conditions favor or
+        caution against.</li>
+        <li><b>Seven scrollable rows</b> — Top Intraday Opportunities, Top Swing Opportunities, Top Long-Term
+        Opportunities, Most Active Stocks, Highest Relative Volume, Recent Breakouts, and Potential Reversals.</li>
+        <li><b>"Rescan" button</b> — forces a fresh scan instead of waiting for the automatic refresh.</li>
+        <li><b>"Browse the full universe" panel</b> — a mode switch (Intraday / Swing / Long Term) and a row of
+        toggleable strategy filter chips (Momentum, Breakout, Reversal, Pullback, Trend Following, Mean Reversion,
+        Low Risk, High Volume, Large/Mid/Small Cap, ETF, Index, Crypto). Selecting several filters requires a result
+        to match <i>all</i> of them.</li>
+      </ul>
+
+      <h3>What every card shows</h3>
+      <div class="grid3">
+        <div class="term-card"><h4>Score &amp; stars</h4><p style="margin-top:8px">A 0–100 score and a ★ rating (see <a href="#scanner-deep">How the Scanner Ranks</a>).</p></div>
+        <div class="term-card"><h4>Verdict + entry/stop/target</h4><p style="margin-top:8px">The current BUY/SELL/WAIT/NO&nbsp;TRADE call and the computed trade plan numbers.</p></div>
+        <div class="term-card"><h4>Company name &amp; tags</h4><p style="margin-top:8px">The full company name and up to two strategy tags for quick context.</p></div>
+      </div>
+      <p>Clicking any card opens the full detail page for that ticker (in the mode you clicked it under). This
+      detail view is <b>read-only</b> — browsing the Scanner, even across the whole universe, never writes anything
+      to your Journal.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-dashboard" data-searchable>
+      <h2><span class="ic">◈</span>Page: Dashboard</h2>
+      <p class="intro"><b>Location:</b> second item in the sidebar.</p>
+      <p>Your own personal watchlist, at a glance — separate from the Scanner's much larger universe.</p>
+      <ul>
+        <li><b>NIFTY index card</b> — price and trend, shown as market backdrop only (the index itself never gets a
+        BUY/SELL signal, since Yahoo reports zero traded volume for an index).</li>
+        <li><b>Signal grid</b> — one mini card per ticker on your Default watchlist: price, session change %,
+        verdict, trend, and a small sparkline chart.</li>
+        <li><b>Open paper trades panel</b> — every currently open trade, with a <b>Trade Assistant</b> note showing
+        whether its original trend context is "improving," "weakening," "unchanged," or "unknown" since entry — purely
+        informational, it never closes a trade on its own.</li>
+        <li><b>Risk guards card</b> — whether your daily loss limit or open-trade limit is currently at or over its
+        configured threshold.</li>
+      </ul>
+      <p>Clicking a ticker's card here opens <b>Trade Analysis</b> — the real, journal-writing page — not the
+      Scanner's preview.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-market" data-searchable>
+      <h2><span class="ic">◎</span>Page: Market Overview</h2>
+      <p class="intro"><b>Location:</b> third item in the sidebar.</p>
+      <p>A wider view of the NIFTY index chart plus a heat-colored grid of your whole watchlist, tiled by session
+      change %, verdict, and relative volume — useful for a quick "who's moving today" scan across your own list.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-watchlist" data-searchable>
+      <h2><span class="ic">☰</span>Page: Watchlist</h2>
+      <p class="intro"><b>Location:</b> fourth item in the sidebar.</p>
+      <p>Add, remove, and reorder the tickers on your personal ("Default") watchlist. Use the search box to find any
+      NSE symbol by ticker or company name.</p>
+      <div class="term-card">
+        <h4>Watchlist vs. Scanner Universe — don't confuse these</h4>
+        <p style="margin-top:8px">Your personal Watchlist (what this page manages) and the Scanner's Universe
+        (~164 tickers by default) are two completely separate lists. Adding a stock here does not add it to the
+        Scanner, and vice versa. Your Watchlist drives the Dashboard and Market Overview; the Scanner Universe
+        drives the Market Scanner page.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-analysis" data-searchable>
+      <h2><span class="ic">⌖</span>Page: Trade Analysis</h2>
+      <p class="intro"><b>Location:</b> fifth item in the sidebar. This is the core, most important page in the app.</p>
+      <p>This is the <b>only page (besides the command-line tool) that can log a real signal</b> to your Journal. The
+      Scanner only ever previews; this page runs the actual rule engine for a real watchlist ticker.</p>
+
+      <h3>What's on this page</h3>
+      <ul>
+        <li><b>Ticker picker</b> — quick tabs to switch between your watchlist tickers.</li>
+        <li><b>Interval picker (5m / 15m / 60m / 1d)</b> — this only changes what the <i>chart</i> displays. The
+        underlying analysis itself always runs on 15-minute candles.</li>
+        <li><b>Candlestick chart</b> — with VWAP, a moving average, support/resistance lines, and (if a trade is
+        open) the entry/stop/target lines drawn directly on the price.</li>
+        <li><b>Confidence gauge</b> — the verdict, the confidence %, and the underlying bull/bear evidence scores.</li>
+        <li><b>Trade plan card</b> — entry, recommended stop (with its basis named), up to three targets each with
+        their own risk-reward, expected holding time, and — from your Settings — the position size, capital
+        required, and estimated max loss for this specific trade.</li>
+        <li><b>Reasoning panel</b> — every reason (✓), counter-argument (✗), and invalidation (⚠) is a full sentence
+        built directly from a real computed number — never generic filler.</li>
+      </ul>
+
+      <h3>Reading a trade plan, term by term</h3>
+      <div class="grid2">
+        <div class="term-card"><h4>Entry</h4><p style="margin-top:8px">The price at the moment of analysis — always the latest close, never a guess about a future price.</p></div>
+        <div class="term-card"><h4>Stop-loss</h4><p style="margin-top:8px">The price where, if reached, the idea is considered wrong. Computed from four candidates (ATR-based, last swing, support/resistance, EMA-based) — the tightest one that still clears a "noise floor" is recommended, with its basis named.</p></div>
+        <div class="term-card"><h4>Target (T1/T2/T3)</h4><p style="margin-top:8px">Drawn from real, confirmed support/resistance levels where possible — not a fixed percentage.</p></div>
+        <div class="term-card"><h4><span class="term" data-tip="Risk/Reward = how much you stand to gain divided by how much you're risking, for a given target. RR 2.0 means the target is twice as far away as the stop.">Risk/Reward (RR)</span></h4><p style="margin-top:8px">Reward ÷ risk for that specific target. Shown per target, not just once.</p></div>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-journal" data-searchable>
+      <h2><span class="ic">✎</span>Page: Journal</h2>
+      <p class="intro"><b>Location:</b> sixth item in the sidebar.</p>
+      <ul>
+        <li><b>Open trades list</b> — every currently open paper trade, with its live Trade Assistant status.</li>
+        <li><b>History table</b> — every closed trade, with its final <span class="term" data-tip="R (or R-multiple) measures a trade's result relative to what was originally risked. Risked 5 points, up 5? That's +1R.">R-multiple</span>.</li>
+        <li><b>Trade detail drawer</b> — click any trade to see its full timeline (entry → any breakeven move → any
+        scale-out → close) and a notes editor.</li>
+      </ul>
+      <h3>Notes editor fields</h3>
+      <div class="grid2">
+        <div class="term-card"><h4>Free-text note</h4><p style="margin-top:8px">Your own reflection on the trade, in your own words.</p></div>
+        <div class="term-card"><h4>Mistake tags (fixed list)</h4><p style="margin-top:8px"><code>chased_entry</code>, <code>ignored_stop</code>, <code>moved_stop_wider</code>, <code>oversized</code>, <code>counter_trend</code>, <code>no_plan</code>, <code>exited_early</code>, <code>revenge_trade</code>, <code>boredom_trade</code>, <code>ignored_no_trade</code>.</p></div>
+        <div class="term-card"><h4>Emotion (fixed list)</h4><p style="margin-top:8px"><code>calm</code>, <code>confident</code>, <code>anxious</code>, <code>fomo</code>, <code>frustrated</code>, <code>bored</code>.</p></div>
+        <div class="term-card"><h4>Followed plan? + rating</h4><p style="margin-top:8px">A yes/no toggle and a 1–5 self-review score.</p></div>
+      </div>
+      <p class="faint">These tags are a fixed, closed vocabulary on purpose — it keeps the Analytics breakdown honest
+      rather than fuzzy-matching whatever text you might type.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-analytics" data-searchable>
+      <h2><span class="ic">∿</span>Page: Analytics</h2>
+      <p class="intro"><b>Location:</b> seventh item in the sidebar. Every figure on this page is in R-multiples,
+      never currency — there is no share-count data anywhere in the journal, so a rupee profit/loss figure would
+      have to be invented, which this app never does.</p>
+
+      <h3>Stat tiles</h3>
+      <div class="grid3">
+        <div class="term-card"><h4>Win rate</h4><p style="margin-top:8px">% of closed trades that were profitable. Alone it doesn't tell the whole story — a 40% win rate with big wins and small losses can still be a great system.</p></div>
+        <div class="term-card"><h4>Net R / Avg R</h4><p style="margin-top:8px">Total and average result across every closed trade.</p></div>
+        <div class="term-card"><h4>Profit factor</h4><p style="margin-top:8px">Gross winning R ÷ gross losing R. Above 1.0 means winners outweighed losers.</p></div>
+        <div class="term-card"><h4>Max drawdown</h4><p style="margin-top:8px">The largest peak-to-trough decline on the cumulative-R equity curve.</p></div>
+        <div class="term-card"><h4>Sharpe / trade</h4><p style="margin-top:8px">Only shown once you have 20+ closed trades — not annualized, on purpose.</p></div>
+        <div class="term-card"><h4>Streaks</h4><p style="margin-top:8px">Longest winning and losing runs.</p></div>
+      </div>
+
+      <h3>Charts</h3>
+      <ul>
+        <li><b>Equity curve</b> — cumulative R over time, in the order trades closed.</li>
+        <li><b>R distribution</b> — a histogram showing the shape of your outcomes, zero-aligned.</li>
+        <li><b>Daily calendar</b> — a heatmap of trade count and net R per day.</li>
+      </ul>
+
+      <h3>Breakdown tables</h3>
+      <p>By ticker, by signal direction, by rule condition, and — the most actionable one — by mistake tag,
+      including a "(no mistakes tagged)" bucket so you can directly compare disciplined trades against
+      undisciplined ones.</p>
+
+      <h3>Personal Coach</h3>
+      <p>Below the tables, the Coach headlines whichever pattern (auto-detected or self-tagged) has cost you the
+      most R:</p>
+      <ul>
+        <li><b>Counter-trend entries (auto-detected)</b> — the one pattern TraderPilot infers automatically, by
+        comparing each trade's direction against the trend that was actually recorded the moment it was logged.</li>
+        <li><b>Is a tagged habit improving or worsening?</b> — compares your most recent 10 trades tagged with a
+        given mistake against the 10 before that.</li>
+      </ul>
+      <p class="faint">Everything else (chased entry, oversized, moved stop wider…) has no reliable signal in the
+      stored data to detect automatically — the Coach reports on those exactly as you tagged them, never a
+      fabricated guess.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="page-settings" data-searchable>
+      <h2><span class="ic">⚙</span>Page: Settings</h2>
+      <p class="intro"><b>Location:</b> eighth item in the sidebar. Every number here feeds the risk engine's
+      calculations directly.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr class="faint" style="text-align:left;font-size:10.5px"><th style="padding:6px">Setting</th><th style="padding:6px">Valid range</th><th style="padding:6px">Default</th><th style="padding:6px">What it affects</th></tr></thead>
+        <tbody>
+          <tr style="border-top:1px solid var(--border)"><td style="padding:8px 6px;font-weight:650">Capital</td><td class="mono dim" style="padding:8px 6px">₹1,000 – ₹1,000,000,000</td><td class="mono dim" style="padding:8px 6px">₹100,000</td><td class="dim" style="padding:8px 6px">The base capital every position-size calculation sizes against.</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td style="padding:8px 6px;font-weight:650">Risk % per trade</td><td class="mono dim" style="padding:8px 6px">0.1% – 5%</td><td class="mono dim" style="padding:8px 6px">1%</td><td class="dim" style="padding:8px 6px">How much of your capital is risked if a single trade's stop is hit.</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td style="padding:8px 6px;font-weight:650">Max daily loss %</td><td class="mono dim" style="padding:8px 6px">0.5% – 20%</td><td class="mono dim" style="padding:8px 6px">3%</td><td class="dim" style="padding:8px 6px"><b>Actually enforced</b> — once reached, new signals stop being journaled for the day.</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td style="padding:8px 6px;font-weight:650">Max open trades</td><td class="mono dim" style="padding:8px 6px">1 – 20</td><td class="mono dim" style="padding:8px 6px">3</td><td class="dim" style="padding:8px 6px"><b>Actually enforced</b> — at the limit, new signals stop being journaled too.</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td style="padding:8px 6px;font-weight:650">Refresh cadence</td><td class="mono dim" style="padding:8px 6px">15s – 3600s</td><td class="mono dim" style="padding:8px 6px">30s</td><td class="dim" style="padding:8px 6px">The floor on how often the UI is allowed to poll for new data.</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:14px">A "Replay onboarding" button is also here if you want to see the 8-step introduction
+      again.</p>
+      <div class="term-card" style="margin-top:14px">
+        <h4>Why isn't there a sector-exposure or leverage limit?</h4>
+        <p style="margin-top:8px">Because neither is real in this app. There's no sector/industry classification
+        for any ticker anywhere in the codebase, and TraderPilot never models margin or leverage at all — position
+        sizing is always capped at what your capital can actually afford. A setting that controlled nothing real
+        would be worse than not having it.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="indicators" data-searchable>
+      <h2><span class="ic">#</span>Every Indicator, Explained Simply</h2>
+      <p class="intro">Click any card to expand it. Every indicator listed here is genuinely computed and used
+      somewhere in the app — nothing is decorative.</p>
+
+      <details class="acc"><summary>RSI (Relative Strength Index)<span class="acc-meta"><span class="tagchip">momentum</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> how aggressively a stock has been bought or sold recently, on a 0–100 scale.</p>
+          <p><b>Simple example:</b> imagine tallying every up-move and down-move over the last 14 candles. If up-moves
+          have been much bigger and more frequent, RSI sits high (traditionally "overbought" above ~70); the reverse
+          gives a low RSI ("oversold" below ~30).</p>
+          <p><b>How TraderPilot uses it:</b> the rule engine's real trigger needs a <i>fresh cross</i> above 55
+          (bullish) or below 45 (bearish) — not just RSI sitting high or low. The confluence engine separately treats
+          RSI ≥60 as bullish momentum evidence, ≤40 as bearish.</p>
+          <p><b>Beginner mistake to avoid:</b> assuming "RSI is high, so sell now." A stock in a strong trend can stay
+          "overbought" for a long time without reversing — that's exactly why this app requires a fresh cross, not a
+          static reading.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>MACD<span class="acc-meta"><span class="tagchip">momentum</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> the gap between a fast-moving average of price and a slower one, plus a signal
+          line (an average of that gap itself).</p>
+          <p><b>Simple example:</b> the fast line reacts quicker to new prices; when it crosses above the slower
+          signal line, short-term momentum is turning up.</p>
+          <p><b>How TraderPilot uses it:</b> a direct input to the rule engine (line above/below signal, no
+          threshold) and to the confidence score.</p>
+          <p><b>When to ignore it:</b> in a sideways, choppy market, MACD crosses back and forth constantly and
+          means very little — this is exactly the condition TraderPilot's NO TRADE check is built to catch.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>EMA 20 / 50 (Exponential Moving Average)<span class="acc-meta"><span class="tagchip">trend</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> an average of the last 20 (or 50) closes that weights recent candles more
+          heavily than old ones, so it reacts faster than a plain average.</p>
+          <p><b>Simple example:</b> price trading above a rising EMA20, which itself sits above a rising EMA50, is
+          the textbook picture of a healthy short-term uptrend.</p>
+          <p><b>How TraderPilot uses it:</b> confluence evidence for a fresh cross or a "stacked" alignment; also
+          drives the Scanner's Pullback and Momentum tags.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>VWAP (Volume Weighted Average Price)<span class="acc-meta"><span class="tagchip">structure</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> today's average traded price, weighted by how much volume traded at each
+          price. It resets every session.</p>
+          <p><b>Simple example:</b> if most of today's volume traded around ₹100 and price is now ₹103, price is
+          above VWAP — today's average buyer is currently in profit.</p>
+          <p><b>How TraderPilot uses it:</b> a direct rule-engine input (price above/below VWAP, no buffer) and
+          structural confluence evidence.</p>
+          <p><b>When to ignore it:</b> early in a session, before many candles have contributed to the average, VWAP
+          is unstable. It's also intraday-only — it doesn't apply to daily/swing charts.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>ATR (Average True Range)<span class="acc-meta"><span class="tagchip">volatility</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> how much a stock typically moves per candle, accounting for gaps.</p>
+          <p><b>Simple example:</b> an ATR of ₹5 means a "normal" candle for this stock spans about ₹5 from high to
+          low. A stop placed only ₹1 away is well inside that normal noise and is likely to get hit by randomness,
+          not because the idea was wrong.</p>
+          <p><b>How TraderPilot uses it:</b> the yardstick behind almost every risk number — the ATR-based stop
+          candidate, the trailing-stop distance, the "noise floor" test for which stop to recommend, and the
+          expected-holding-time pace estimate.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>ADX / +DI / -DI (Average Directional Index)<span class="acc-meta"><span class="tagchip">trend</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> how <i>strong</i> a trend is, from 0–100, completely independent of direction.
+          +DI and -DI show which direction currently leads.</p>
+          <p><b>Simple example:</b> ADX at 35 with +DI above -DI says "there is a strong uptrend right now." ADX at
+          14 says "don't trust any trend story today — it's chop."</p>
+          <p><b>How TraderPilot uses it:</b> gates the WAIT-vs-NO-TRADE decision (below 20 = no real trend), the
+          Scanner's "Trend Following" tag, and Market Regime Detection's day-strength read.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Bollinger Bands (%B)<span class="acc-meta"><span class="tagchip">volatility</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> a moving-average midline with bands drawn at a multiple of standard deviation
+          above and below it. %B tells you exactly where price sits inside that envelope.</p>
+          <p><b>How TraderPilot uses it:</b> flags a stretched condition when price closes outside the bands, and a
+          "squeeze" (often before a big move) when the bands pull unusually tight. Also drives the "Mean Reversion"
+          Scanner tag.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Keltner Channels<span class="acc-meta"><span class="tagchip">volatility</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> similar to Bollinger Bands, but the envelope width is based on ATR instead of
+          standard deviation, making it steadier.</p>
+          <p><b>How TraderPilot uses it:</b> shown in the chart/indicator matrix for cross-reference — the classic
+          "squeeze" setup is Bollinger Bands sitting entirely inside the Keltner Channel.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Donchian Channels<span class="acc-meta"><span class="tagchip">structure</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> simply the highest high and lowest low of the last 20 candles.</p>
+          <p><b>How TraderPilot uses it:</b> shown as breakout-context reference in the indicator matrix.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Ichimoku Cloud<span class="acc-meta"><span class="tagchip">trend</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> a five-line system that classifies the overall market "regime" for a stock at
+          a glance — above the cloud is bullish, below is bearish, inside is transition.</p>
+          <p><b>How TraderPilot uses it:</b> confluence evidence for trend direction.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Stochastic RSI<span class="acc-meta"><span class="tagchip">momentum</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> where the current RSI sits within its own recent high/low range — more
+          sensitive than plain RSI.</p>
+          <p><b>How TraderPilot uses it:</b> confluence evidence when %K crosses %D with room to run, distinguishing
+          that from an already-stretched, late-to-chase reading.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>CCI (Commodity Channel Index)<span class="acc-meta"><span class="tagchip">momentum</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> how far price has strayed from its own recent average.</p>
+          <p><b>How TraderPilot uses it:</b> confluence evidence when it moves beyond ±100, marking unusually strong
+          directional pressure.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>MFI (Money Flow Index)<span class="acc-meta"><span class="tagchip">volume</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> a volume-weighted version of RSI.</p>
+          <p><b>How TraderPilot uses it:</b> confluence evidence at the 80/20 extremes.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Supertrend<span class="acc-meta"><span class="tagchip">trend</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> an ATR-based line that flips from below price to above (or vice versa) the
+          moment price closes through it — a simple, binary trend gauge.</p>
+          <p><b>When to ignore it:</b> like any trailing-line system, it whipsaws in choppy conditions.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Parabolic SAR<span class="acc-meta"><span class="tagchip">trend</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> a series of accelerating dots that trail price, used as a trend/trailing-stop
+          reference.</p>
+          <p><b>How TraderPilot uses it:</b> confluence evidence, but weighted the lightest among trend indicators —
+          it's explicitly not meant to be read as a standalone signal.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Volume Ratio &amp; Relative Volume (RVOL)<span class="acc-meta"><span class="tagchip">volume</span></span></summary>
+        <div class="body">
+          <p><b>What they measure:</b> Volume Ratio compares this candle's volume to its own 20-candle average.
+          Relative Volume compares today's cumulative volume, so far, to the same point in time on prior sessions —
+          a fairer, time-of-day-aware comparison.</p>
+          <p><b>How TraderPilot uses it:</b> Volume Ratio must exceed 1.2× for the rule engine's real trigger.
+          Relative Volume below 0.8× (alongside weak ADX) can produce a NO TRADE verdict, and drives the Scanner's
+          "High Volume" tag.</p>
+          <p><b>Why it matters on the index:</b> NIFTY reports zero traded volume in Yahoo's data (it's an index,
+          not a tradable instrument) — which is exactly why it never receives a BUY/SELL signal in this app.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Gap Analysis<span class="acc-meta"><span class="tagchip">structure</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> whether today's session opened away from yesterday's close, and whether price
+          has since traded back through that level ("filled" the gap).</p>
+          <p><b>How TraderPilot uses it:</b> a neutral piece of structural evidence when a gap remains unfilled —
+          unfilled gaps are often watched as a magnet.</p>
+        </div>
+      </details>
+
+      <details class="acc"><summary>Volume Profile<span class="acc-meta"><span class="tagchip">structure</span></span></summary>
+        <div class="body">
+          <p><b>What it measures:</b> an approximation of how much volume traded at each price level, producing a
+          "Point of Control" (the busiest price) and a Value Area.</p>
+          <p><b>How TraderPilot uses it:</b> a fallback basis for the accumulation zone in Long-Term mode.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="structure" data-searchable>
+      <h2><span class="ic">▤</span>Market Structure &amp; Patterns</h2>
+      <p class="intro">Beyond indicators, TraderPilot reads the actual shape of price — the same way an experienced
+      chart-reader would look at swing highs and lows.</p>
+
+      <div class="grid2">
+        <div class="term-card">
+          <h4><span class="term" data-tip="Support is a price where a stock has stopped falling before; resistance is a price where it has stopped rising before.">Support &amp; Resistance</span></h4>
+          <p style="margin-top:8px">Built directly from confirmed swing highs and lows — never round numbers or
+          arbitrary percentages. A level is more likely to matter again if price has genuinely reacted there
+          before.</p>
+        </div>
+        <div class="term-card">
+          <h4>Trend classification</h4>
+          <p style="margin-top:8px">Higher highs + higher lows = uptrend. Lower highs + lower lows = downtrend.
+          Anything else = range.</p>
+        </div>
+        <div class="term-card">
+          <h4>Break of Structure / Change of Character</h4>
+          <p style="margin-top:8px">A close beyond the latest swing extreme in the trend's own direction (continuation
+          evidence) versus the first close through the swing that had been protecting the trend (the earliest
+          objective reversal warning).</p>
+        </div>
+        <div class="term-card">
+          <h4>Liquidity zones, order blocks, fair value gaps, supply/demand zones</h4>
+          <p style="margin-top:8px">All rule-based, geometric detections over the same confirmed swing sequence —
+          never invented thresholds beyond what's documented in the app's configuration.</p>
+        </div>
+      </div>
+
+      <h3>Candlestick patterns (9)</h3>
+      <p>Doji, Hammer, Shooting Star, Bullish/Bearish Engulfing, Bullish/Bearish Harami, Morning Star, Evening Star,
+      Three White Soldiers, Three Black Crows — each detected from candle geometry (body size vs. range, wick
+      length, direction of the preceding move).</p>
+
+      <h3>Chart patterns (11)</h3>
+      <p>Double Top, Double Bottom, Head and Shoulders, Inverse Head and Shoulders, Ascending/Descending/Symmetrical
+      Triangle, Rectangle, Bull Flag, Bear Flag, Cup and Handle — all detected from the same confirmed swing-point
+      sequence support/resistance uses, never a second, separate detector.</p>
+      <p class="faint">Every detected pattern becomes one piece of evidence in the confidence score, capped the same
+      way every other family is — a single candlestick pattern can never dominate a verdict on its own.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="scanner-deep" data-searchable>
+      <h2><span class="ic">★</span>How the Scanner Ranks Stocks</h2>
+      <p class="intro">The Market Scanner runs the exact same full analysis engine Trade Analysis uses, on every
+      ticker in the universe, concurrently.</p>
+
+      <h3>Score → label</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
+        <thead><tr class="faint" style="text-align:left;font-size:10.5px"><th style="padding:6px">Score</th><th style="padding:6px">Label</th></tr></thead>
+        <tbody>
+          <tr style="border-top:1px solid var(--border)"><td class="mono" style="padding:8px 6px">≥ 85</td><td style="padding:8px 6px">Very Strong Setup</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td class="mono" style="padding:8px 6px">≥ 75</td><td style="padding:8px 6px">Strong Setup</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td class="mono" style="padding:8px 6px">≥ 60</td><td style="padding:8px 6px">Watchlist Candidate</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td class="mono" style="padding:8px 6px">≥ 50</td><td style="padding:8px 6px">Neutral</td></tr>
+          <tr style="border-top:1px solid var(--border)"><td class="mono" style="padding:8px 6px">&lt; 50</td><td style="padding:8px 6px">Avoid</td></tr>
+        </tbody>
+      </table>
+      <p>A BUY/SELL verdict's score equals its confidence directly. A WAIT is capped well under 50, since strong
+      agreement that <i>nothing is happening</i> is not an opportunity. NO TRADE always scores 0.</p>
+
+      <h3>The ★ Star Rating — stricter than the score alone</h3>
+      <p>Stars 1–4 (Ignore, Weak, Good, Excellent) map directly onto the score bands above. The 5th star, <b>Elite</b>,
+      requires clearing an explicit gate on top of a ≥85 score — <i>all</i> of the following:</p>
+      <ul>
+        <li>The trend-family evidence agrees with the verdict's direction</li>
+        <li>The volume-family evidence agrees</li>
+        <li>Today's broader market regime agrees</li>
+        <li>The first target's risk-reward is at least 1.5:1</li>
+        <li>No support/resistance level sits within 1 ATR of entry, against the trade's direction</li>
+        <li>No single counter-argument is strong enough to count as a major warning sign</li>
+      </ul>
+      <p>If a setup scores ≥85 but misses even one of these, it's capped at 4-star <b>Excellent</b> — and the page
+      names the exact condition that failed, e.g. <i>"The first target's risk-reward is below the 1.5:1 bar Elite
+      setups require."</i></p>
+
+      <h3>"Why this stock?"</h3>
+      <p>Directly on the detail page: which evidence families favor this result over the very next-ranked one in the
+      same scan — e.g. "scored higher than TICKER on trend alignment and volume confirmation." This only ever
+      compares two results from the exact same scan, never predicts which one will actually perform better.</p>
+
+      <h3>Universe Breadth &amp; Market Regime</h3>
+      <p>Before ranking any single stock, TraderPilot reads NIFTY and BANKNIFTY's own trend, India VIX, and a
+      "universe breadth" figure — the % of the whole scanned universe trending up minus trending down. This is
+      TraderPilot's own honest approximation of market-wide breadth (real NSE-wide advance/decline data has no free
+      source, so it's never claimed to be anything more than what it actually measures). This feeds a
+      <code>market_context</code> evidence family into every individual stock's score.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="risk" data-searchable>
+      <h2><span class="ic">⛨</span>Risk Management</h2>
+
+      <h3>Position sizing</h3>
+      <p><code>shares = min(floor(capital × risk% ÷ stop distance), floor(capital ÷ entry price))</code> — position
+      size falls out of your risk budget and the stop distance; it's never chosen directly. If the math comes out to
+      zero shares, the app says so explicitly rather than rounding up.</p>
+
+      <h3>Daily loss &amp; open-trade limits — actually enforced</h3>
+      <p>Unlike a purely informational dashboard, these two limits genuinely stop new signals from being logged once
+      breached. If your daily loss limit or max-open-trades limit is already hit, a fresh trigger is still fully
+      evaluated and explained on screen — it's just not added to your Journal, with the exact reason stated.</p>
+
+      <h3>Breakeven &amp; scaling out</h3>
+      <ul>
+        <li><b>Breakeven:</b> once a trade has moved 1.0R in its favor, the live stop automatically moves to entry —
+        the trade can no longer become a loss, only a smaller win or a scratch.</li>
+        <li><b>Scale out:</b> once price has covered 50% of the distance to the original target, 50% of the (paper)
+        position is marked closed, while the rest continues toward the original target.</li>
+        <li><b>Trailing stop:</b> once past breakeven, a 2×ATR trailing distance applies.</li>
+      </ul>
+      <p class="faint">All three of these happen automatically — you don't have to do anything for them to fire.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="workflow-intraday" data-searchable>
+      <h2><span class="ic">1</span>Complete Workflow: Intraday</h2>
+      <ol class="steps">
+        <li><h4>Pre-market</h4><p>Check the Scanner's Today's Recommendation and Regime banners before the 09:15 IST open.</p></li>
+        <li><h4>Scan</h4><p>Use Intraday mode and filters like "Breakout" + "High Volume" to narrow down candidates.</p></li>
+        <li><h4>Verify on your own watchlist</h4><p>Add a promising ticker to your Watchlist, then open Trade Analysis — this is what actually logs a real signal.</p></li>
+        <li><h4>Plan the trade</h4><p>Note the entry zone, stop, targets, and position size before anything triggers.</p></li>
+        <li><h4>Let the app manage it</h4><p>Breakeven and scale-out happen automatically as the trade progresses through the session.</p></li>
+        <li><h4>Close it out same-day</h4><p>Intraday trades are built around 15-minute candles inside a single NSE session (09:15–15:30 IST).</p></li>
+        <li><h4>Journal it</h4><p>Tag mistakes honestly the same day, while it's fresh.</p></li>
+      </ol>
+    </section>
+
+    <section class="chapter" id="workflow-swing" data-searchable>
+      <h2><span class="ic">2</span>Complete Workflow: Swing</h2>
+      <p class="intro">Same confluence engine as Intraday — the only difference is the Scanner's "Swing" mode
+      analyzes daily candles instead of 15-minute ones, meaning trades are expected to play out over days, not
+      hours.</p>
+      <ol class="steps">
+        <li><h4>Scan in Swing mode</h4><p>Look at "Top Swing Opportunities" and filter for Trend Following or Pullback setups.</p></li>
+        <li><h4>Read the daily chart</h4><p>Support/resistance and trend classification here come from daily swing points, which are more stable than intraday noise.</p></li>
+        <li><h4>Expect a longer holding time</h4><p>The expected-holding-time estimate on the trade plan scales with the daily ATR, so it will naturally read in days rather than hours.</p></li>
+        <li><h4>Check in periodically</h4><p>You don't need to watch a swing trade every candle — the automated breakeven/scale-out logic still runs whenever you (or the app) next processes that ticker.</p></li>
+      </ol>
+    </section>
+
+    <section class="chapter" id="workflow-longterm" data-searchable>
+      <h2><span class="ic">3</span>Complete Workflow: Long-Term</h2>
+      <p class="intro">Long-Term mode is fundamentally different from Intraday/Swing — it has <b>no BUY/SELL/WAIT
+      verdict at all</b>. It's an investment <i>thesis</i>, not a trade trigger.</p>
+      <ul>
+        <li><b>Accumulation zone</b> — a price band worth considering building a position in.</li>
+        <li><b>Investment thesis</b> — supporting evidence points (✓) and risk factors (⚠), listed separately and
+        honestly — a name can show mostly risk factors with no obligation to look bullish.</li>
+        <li><b>Potential exit zones</b> — structural levels worth watching, not price targets.</li>
+        <li><b>Suggested position scaling</b> — guidance on building a position gradually rather than all at once.</li>
+      </ul>
+      <p>Because there's no verdict, Long-Term mode's "score" is simply the ratio of thesis points to total
+      (thesis + risk) points — it never claims a probability of the investment working out.</p>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="glossary" data-searchable>
+      <h2><span class="ic">▧</span>Glossary</h2>
+      <p class="intro">Type in the search box in the sidebar, or here, to filter every term on this page instantly.</p>
+      <input class="input" id="glossarySearch" placeholder="Filter the glossary…" style="max-width:360px;margin-bottom:16px" />
+      <div class="grid2" id="glossaryGrid">
+        <div class="gterm" data-term><b>RSI</b><span>0–100 scale of how aggressively a stock was bought/sold recently.</span></div>
+        <div class="gterm" data-term><b>MACD</b><span>Fast EMA vs. slow EMA of price, plus a signal line — a momentum-shift gauge.</span></div>
+        <div class="gterm" data-term><b>EMA / SMA</b><span>Averages of recent closes; EMA weights recent candles more heavily.</span></div>
+        <div class="gterm" data-term><b>VWAP</b><span>Today's volume-weighted average price; resets every session.</span></div>
+        <div class="gterm" data-term><b>ATR</b><span>Average True Range — typical movement per candle; the basis for stops and pacing.</span></div>
+        <div class="gterm" data-term><b>ADX</b><span>Trend strength, 0–100, independent of direction.</span></div>
+        <div class="gterm" data-term><b>Bollinger Bands</b><span>A moving-average envelope at a multiple of standard deviation.</span></div>
+        <div class="gterm" data-term><b>Support / Resistance</b><span>Prices where a stock has previously reversed; built from confirmed swing points.</span></div>
+        <div class="gterm" data-term><b>Trend</b><span>Higher highs + higher lows = uptrend; lower highs + lower lows = downtrend; otherwise range.</span></div>
+        <div class="gterm" data-term><b>Confidence</b><span>How much computed evidence agrees with a verdict. Never a probability of profit.</span></div>
+        <div class="gterm" data-term><b>Verdict</b><span>BUY, SELL, WAIT, or NO TRADE — the engine's conclusion for a candle.</span></div>
+        <div class="gterm" data-term><b>Star Rating</b><span>An explicit, gated quality label (Ignore→Elite) on top of the raw score.</span></div>
+        <div class="gterm" data-term><b>R / R-multiple</b><span>A trade's result relative to what was risked. +1R = made back exactly what was risked.</span></div>
+        <div class="gterm" data-term><b>Risk/Reward (RR)</b><span>Reward ÷ risk for a specific target.</span></div>
+        <div class="gterm" data-term><b>Position size</b><span>Number of shares, computed from capital, risk %, and stop distance.</span></div>
+        <div class="gterm" data-term><b>Breakeven</b><span>Moving the live stop to entry once a trade is 1R in profit.</span></div>
+        <div class="gterm" data-term><b>Scale out</b><span>Closing part of a position once price covers half the distance to target.</span></div>
+        <div class="gterm" data-term><b>Watchlist</b><span>Your own curated ticker list — separate from the Scanner Universe.</span></div>
+        <div class="gterm" data-term><b>Scanner Universe</b><span>The ~164-symbol default set the Market Scanner evaluates.</span></div>
+        <div class="gterm" data-term><b>Regime</b><span>A market-wide "what kind of day is this" read: direction, volatility, day type.</span></div>
+        <div class="gterm" data-term><b>Universe Breadth</b><span>TraderPilot's own honest approximation of advance/decline, from its own scanned universe.</span></div>
+        <div class="gterm" data-term><b>Paper trade</b><span>A simulated trade recorded only in a local database — no real money involved.</span></div>
+        <div class="gterm" data-term><b>Mistake tag</b><span>One of ten fixed labels you can attach to a closed trade to flag your own behavior.</span></div>
+        <div class="gterm" data-term><b>Thesis status</b><span>A live read of whether an open trade's original trend context still holds.</span></div>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="faq" data-searchable>
+      <h2><span class="ic">?</span>Frequently Asked Questions</h2>
+
+      <details class="acc"><summary>Does TraderPilot AI place real trades?</summary>
+        <div class="body"><p>No. There is no broker integration anywhere. Every "trade" is a row in a local database
+        on your own machine — a paper-trading record only.</p></div></details>
+
+      <details class="acc"><summary>Is this financial advice?</summary>
+        <div class="body"><p>No. Nothing here constitutes financial advice. It's an educational, decision-support
+        tool for practicing rule-based analysis.</p></div></details>
+
+      <details class="acc"><summary>Does it use ChatGPT or any AI model?</summary>
+        <div class="body"><p>No. There is no language model anywhere in this app. Every number is a computed
+        formula, and every sentence of explanation is built from real values — nothing is generated freeform.</p></div></details>
+
+      <details class="acc"><summary>Why doesn't NIFTY ever get a BUY/SELL signal?</summary>
+        <div class="body"><p>Yahoo Finance reports zero traded volume for the index itself, and the rule engine's
+        volume condition needs a genuine reading — so the index is shown as backdrop context only.</p></div></details>
+
+      <details class="acc"><summary>What's the difference between my Watchlist and the Scanner Universe?</summary>
+        <div class="body"><p>Two completely separate lists. Your personal Watchlist drives Dashboard/Market
+        Overview. The Scanner Universe (~164 tickers) is what the Market Scanner evaluates. They don't sync.</p></div></details>
+
+      <details class="acc"><summary>Does scanning the whole universe log trades to my Journal?</summary>
+        <div class="body"><p>Never. The Scanner's analysis path is structurally read-only. Only Trade Analysis (or
+        the CLI) can log a real signal.</p></div></details>
+
+      <details class="acc"><summary>Does TraderPilot track my profit/loss in rupees?</summary>
+        <div class="body"><p>No. All analytics are in R-multiples — there's no share-count or fees/slippage model
+        in the journal, so a real rupee figure would have to be invented.</p></div></details>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="troubleshooting" data-searchable>
+      <h2><span class="ic">!</span>Troubleshooting</h2>
+
+      <details class="acc"><summary>No stocks are appearing on the Scanner</summary>
+        <div class="body">
+          <p>Give a cold scan time to complete — evaluating ~164 tickers can take up to about a minute the first
+          time, faster on repeat scans within the same candle window. If it's still empty after that, check for a
+          "Too Many Requests" rate-limit message (see below).</p>
+        </div></details>
+
+      <details class="acc"><summary>Every ticker shows WAIT</summary>
+        <div class="body">
+          <p>This is normal and expected most of the time. The rule engine's trigger requires all four conditions
+          (a fresh RSI cross, price vs. VWAP, elevated volume, and MACD) to align on the very same candle — that's
+          a deliberately high bar. WAIT means the engine is watching, not broken.</p>
+        </div></details>
+
+      <details class="acc"><summary>Prices look delayed / out of date</summary>
+        <div class="body">
+          <p>This is by design. Market data comes from Yahoo Finance's free tier, delayed roughly 15–20 minutes.
+          TraderPilot is a learning and analysis tool, not an execution-grade real-time terminal.</p>
+        </div></details>
+
+      <details class="acc"><summary>"Too Many Requests" / rate limited</summary>
+        <div class="body">
+          <p>An external, temporary condition from Yahoo Finance's free tier under heavy usage — not a bug. Wait a
+          few minutes before rescanning, and avoid very large or very frequent full-universe scans in a short
+          window.</p>
+        </div></details>
+
+      <details class="acc"><summary>The Scanner isn't refreshing</summary>
+        <div class="body">
+          <p>Scans are cached to avoid hammering Yahoo's free endpoint — a repeat scan within the same candle window
+          intentionally reuses the prior result. Use the "Rescan" button to force a fresh pull, or wait for the next
+          candle to close.</p>
+        </div></details>
+
+      <details class="acc"><summary>A setting change was rejected</summary>
+        <div class="body">
+          <p>Every Settings field is validated against a fixed range (see the Settings section above). A value
+          outside that range is rejected outright with a clear error, rather than being silently clamped.</p>
+        </div></details>
+
+      <details class="acc"><summary>A signal I expected didn't show up in my Journal</summary>
+        <div class="body">
+          <p>Check whether your daily loss limit or max open trades limit was already reached — these are actually
+          enforced (see Risk Management above). Also confirm you visited Trade Analysis (not just the Scanner) for
+          that specific ticker, since only Trade Analysis (or the CLI) can log a real signal.</p>
+        </div></details>
+
+      <details class="acc"><summary>General API / fetch errors</summary>
+        <div class="body">
+          <p>Double-check the ticker format — NSE stocks need the <code>.NS</code> suffix (e.g. <code>RELIANCE.NS</code>,
+          not <code>RELIANCE</code>). If many tickers fail at once, it's almost always the external rate-limit
+          condition above, not a code bug.</p>
+        </div></details>
+    </section>
+
+    <!-- ============================================================= -->
+    <section class="chapter" id="mistakes" data-searchable>
+      <h2><span class="ic">✗</span>Common Beginner Mistakes</h2>
+
+      <div class="grid2">
+        <div class="term-card">
+          <h4 class="c-sell">Emotional trading</h4>
+          <p style="margin-top:8px">Trading out of fear, excitement, or boredom rather than because a real setup
+          exists. This is exactly why the Journal has an <code>emotion</code> field — tagging how you felt makes the
+          pattern visible over time in Analytics instead of staying invisible.</p>
+        </div>
+        <div class="term-card">
+          <h4 class="c-sell">Chasing breakouts</h4>
+          <p style="margin-top:8px">Buying after a big move has already happened, out of fear of missing out. Every
+          trade plan's checklist explicitly says to wait for price to reach the entry zone — not to jump in after
+          it's already run.</p>
+        </div>
+        <div class="term-card">
+          <h4 class="c-sell">Ignoring the stop-loss</h4>
+          <p style="margin-top:8px">Moving a stop further away, or not honoring it at all, once a trade goes
+          against you. This is one of the ten fixed mistake tags (<code>ignored_stop</code>, <code>moved_stop_wider</code>)
+          specifically so its cost becomes visible in your Analytics breakdown, not just a vague feeling.</p>
+        </div>
+        <div class="term-card">
+          <h4 class="c-sell">Overtrading</h4>
+          <p style="margin-top:8px">Forcing a trade on a day with no real evidence, just to feel active. TraderPilot's
+          NO TRADE verdict and day-level "Today's Recommendation" banner exist specifically to say "conditions can't
+          support a trade today" — the disciplined response is to do nothing.</p>
+        </div>
+        <div class="term-card">
+          <h4 class="c-sell">Poor risk management</h4>
+          <p style="margin-top:8px">Risking too much on a single trade, or holding too many positions at once.
+          TraderPilot computes position size directly from your capital and risk % (never guesswork), and now
+          actually blocks new signals from being journaled once your daily loss or open-trade limits are hit.</p>
+        </div>
+        <div class="term-card">
+          <h4 class="c-sell">Treating confidence as a guarantee</h4>
+          <p style="margin-top:8px">The single most common misunderstanding. A high confidence score means a lot of
+          evidence currently agrees — it is never a probability of profit, and nobody (including this app) can
+          predict what a stock will do next.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Every fact in this guide was verified directly against TraderPilot AI's source code. If anything here ever
+      looks wrong compared to what you see in the app, the app is the source of truth — this guide describes it,
+      it never defines it. See also the in-app <a href="/#/help">Help &amp; Documentation</a> page and the written
+      manual in this project's <code>/docs</code> directory.
+    </div>
+  </main>
+</div>
+
+<script src="/guide.js?v=3"></script>
+</body>
+</html>

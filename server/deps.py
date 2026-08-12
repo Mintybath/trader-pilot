@@ -2,19 +2,18 @@
 server/deps.py
 
 Dependency wiring for the FastAPI app: the shared snapshot cache singleton
-and per-request journal DB connections. Routes never construct their own
+and the shared Supabase client. Routes never construct their own
 dependencies -- they receive them here, the same injectable style the rest
-of the codebase uses (connect(db_path=...), TTLCache(clock=...)).
+of the codebase uses (connect(), TTLCache(clock=...)).
 """
 
 from collections.abc import Iterator
 
-import sqlite3
+from supabase import Client
 
 from dashboard.cache import SnapshotCache
 from journal.store import connect
 from market_data.cache import CandleCache
-from userdata.store import ensure_schema
 
 # One cache for the whole process -- this is the "don't hammer yfinance"
 # layer (see dashboard/cache.py); per-request caches would defeat it. This
@@ -29,13 +28,9 @@ snapshot_cache = SnapshotCache()
 candle_cache = CandleCache()
 
 
-def get_db() -> Iterator[sqlite3.Connection]:
-    """Per-request DB connection (journal schema + userdata tables ensured),
-    always closed after the response. Tests override this dependency with
-    an in-memory database."""
-    conn = connect(check_same_thread=False)
-    ensure_schema(conn)
-    try:
-        yield conn
-    finally:
-        conn.close()
+def get_db() -> Iterator[Client]:
+    """The shared Supabase client. Unlike the old sqlite3 connection this
+    replaced, it's a stateless REST client safely reused across requests --
+    no per-request open/close, no ensure_schema() call here (that now runs
+    once at server startup, see server/main.py)."""
+    yield connect()

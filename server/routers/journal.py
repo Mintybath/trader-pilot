@@ -1,12 +1,11 @@
 """server/routers/journal.py -- read the paper-trade journal; write ONLY
 user notes. Signal rows stay machine-written (pipeline.py), full stop."""
 
-import sqlite3
-
 from fastapi import APIRouter, Depends
+from supabase import Client
 
 import config
-from journal.store import get_all_trades, get_open_trades, get_trade_events
+from journal.store import get_all_trades, get_open_trades, get_trade, get_trade_events
 from journal.trade_manager import thesis_status
 from pipeline import compute_r_multiple
 from scanner.snapshot import get_scan_snapshot
@@ -29,7 +28,7 @@ def _current_trend(ticker: str) -> str | None:
 
 
 @router.get("/open")
-def open_trades(conn: sqlite3.Connection = Depends(get_db)):
+def open_trades(conn: Client = Depends(get_db)):
     trades = get_open_trades(conn)
     return [
         {**t, "events": get_trade_events(conn, t["id"]), "thesis_status": thesis_status(t, _current_trend(t["ticker"]))}
@@ -38,17 +37,16 @@ def open_trades(conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/history")
-def history(conn: sqlite3.Connection = Depends(get_db)):
+def history(conn: Client = Depends(get_db)):
     closed = [t for t in get_all_trades(conn) if t["status"] != "OPEN"]
     return [{**t, "r_multiple": compute_r_multiple(t)} for t in closed]
 
 
 @router.get("/trade/{trade_id}")
-def trade_detail(trade_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    row = conn.execute("SELECT * FROM signals WHERE id = ?", (trade_id,)).fetchone()
-    if row is None:
+def trade_detail(trade_id: int, conn: Client = Depends(get_db)):
+    trade = get_trade(conn, trade_id)
+    if trade is None:
         raise NotFoundError(f"no trade with id {trade_id}")
-    trade = dict(row)
     return {
         **trade,
         "r_multiple": compute_r_multiple(trade),
@@ -61,12 +59,12 @@ def trade_detail(trade_id: int, conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/trade/{trade_id}/notes")
-def notes(trade_id: int, conn: sqlite3.Connection = Depends(get_db)):
+def notes(trade_id: int, conn: Client = Depends(get_db)):
     return get_trade_notes(conn, trade_id)
 
 
 @router.post("/trade/{trade_id}/notes", status_code=201)
-def create_note(trade_id: int, body: TradeNoteCreate, conn: sqlite3.Connection = Depends(get_db)):
+def create_note(trade_id: int, body: TradeNoteCreate, conn: Client = Depends(get_db)):
     return add_trade_note(
         conn,
         trade_id,

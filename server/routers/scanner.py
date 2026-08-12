@@ -9,7 +9,7 @@ the paper-trading journal (scanner/snapshot.py's read-only construction
 makes that structurally impossible, not just a convention followed here).
 """
 
-import sqlite3
+from supabase import Client
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -47,23 +47,23 @@ def list_filters():
 
 
 @router.get("/universe")
-def universe(conn: sqlite3.Connection = Depends(get_db)):
+def universe(conn: Client = Depends(get_db)):
     return {"tickers": get_scan_universe(conn)}
 
 
 @router.post("/universe/{ticker}", status_code=201)
-def add_universe_ticker(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
+def add_universe_ticker(ticker: str, conn: Client = Depends(get_db)):
     return add_to_universe(conn, ticker)
 
 
 @router.delete("/universe/{ticker}")
-def remove_universe_ticker(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
+def remove_universe_ticker(ticker: str, conn: Client = Depends(get_db)):
     if not remove_from_universe(conn, ticker.upper()):
         raise NotFoundError(f"{ticker} is not in the scanner universe")
     return {"removed": ticker.upper()}
 
 
-def _run_scan(conn: sqlite3.Connection, mode: str, filters: set[str]):
+def _run_scan(conn: Client, mode: str, filters: set[str]):
     settings = get_settings(conn)
     tickers = get_scan_universe(conn)
     regime = get_regime(conn)
@@ -71,25 +71,25 @@ def _run_scan(conn: sqlite3.Connection, mode: str, filters: set[str]):
 
 
 @router.get("/intraday")
-def intraday(filters: set[str] = Depends(_filters_param), conn: sqlite3.Connection = Depends(get_db)):
+def intraday(filters: set[str] = Depends(_filters_param), conn: Client = Depends(get_db)):
     results = _run_scan(conn, "intraday", filters)
     return {"mode": "intraday", "count": len(results), "results": [serialize_scan_result(r) for r in results]}
 
 
 @router.get("/swing")
-def swing(filters: set[str] = Depends(_filters_param), conn: sqlite3.Connection = Depends(get_db)):
+def swing(filters: set[str] = Depends(_filters_param), conn: Client = Depends(get_db)):
     results = _run_scan(conn, "swing", filters)
     return {"mode": "swing", "count": len(results), "results": [serialize_scan_result(r) for r in results]}
 
 
 @router.get("/long-term")
-def long_term(filters: set[str] = Depends(_filters_param), conn: sqlite3.Connection = Depends(get_db)):
+def long_term(filters: set[str] = Depends(_filters_param), conn: Client = Depends(get_db)):
     results = _run_scan(conn, "long_term", filters)
     return {"mode": "long_term", "count": len(results), "results": [serialize_scan_result(r) for r in results]}
 
 
 @router.get("/dashboard")
-def dashboard(conn: sqlite3.Connection = Depends(get_db)):
+def dashboard(conn: Client = Depends(get_db)):
     """
     The Market Scanner landing page's sections, computed from two
     underlying scans (intraday + swing; long-term is its own slower scan)
@@ -127,7 +127,7 @@ def dashboard(conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/{ticker}")
-def ticker_detail(ticker: str, mode: Mode = "intraday", conn: sqlite3.Connection = Depends(get_db)):
+def ticker_detail(ticker: str, mode: Mode = "intraday", conn: Client = Depends(get_db)):
     """Full detail for one card click: the complete analysis (intraday/
     swing) or thesis (long_term), plus the scanner's score/tags/beginner
     layer on top."""

@@ -6,7 +6,7 @@ provider-agnostic market_data layer and its candle-boundary-aware cache --
 this is dashboard presentation code, not the trading engine, so it's the
 one call site that was migrated onto MarketDataProvider.get_history()."""
 
-import sqlite3
+from supabase import Client
 
 from fastapi import APIRouter, Depends
 
@@ -47,7 +47,7 @@ def candles(
     ticker: str,
     interval: str = config.INTERVAL,
     sessions: int = 1,
-    conn: sqlite3.Connection = Depends(get_db),
+    conn: Client = Depends(get_db),
 ):
     ticker = ticker.upper()
     if not valid_ticker(ticker):

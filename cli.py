@@ -9,7 +9,10 @@ explanation, journal) -- this file only formats that structured result into
 terminal text. See pipeline.py for the full sequence.
 
 No live trading, no broker connection: this only ever prints to your
-terminal and writes to the local storage/journal.db file.
+terminal and writes to the Supabase-backed journal (see
+supabase_client.py -- SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be
+set in the environment, and supabase/migrations/0001_init.sql run once in
+the Supabase SQL Editor, before this will work).
 """
 
 import argparse
@@ -19,6 +22,7 @@ from config import INDEX_TICKER, WATCHLIST
 from journal.store import connect, get_all_trades
 from pipeline import get_index_snapshot, get_ticker_snapshot
 from signals.explain import GlossaryTracker
+from userdata.store import ensure_schema
 
 
 def _format_levels(levels: dict) -> tuple[str, str]:
@@ -105,6 +109,7 @@ def print_summary(conn) -> None:
 
 def report() -> None:
     conn = connect()
+    ensure_schema(conn)
     glossary = GlossaryTracker()
 
     print(f"=== Trader Pilot report -- {INDEX_TICKER} + {len(WATCHLIST)} watchlist tickers ===")

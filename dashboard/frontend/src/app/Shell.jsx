@@ -128,6 +128,43 @@ export default function Shell() {
               {!collapsed && label}
             </NavLink>
           ))}
+
+          {/* Plain static file, not a client-side route -- a real page
+              load is required so the browser actually fetches guide.html
+              (a NavLink here would just append it after the HashRouter's
+              # and render nothing). Opens in a new tab so in-progress
+              work in the app isn't lost. */}
+          <a
+            href="/guide.html"
+            target="_blank"
+            rel="noopener"
+            title="Interactive Guide"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              padding: collapsed ? '10px 0' : '9px 12px',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              borderRadius: 10,
+              textDecoration: 'none',
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--text-dim)',
+              border: '1px solid transparent',
+              transition: 'background 150ms, color 150ms',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255,255,255,0.07)'
+              e.currentTarget.style.color = 'var(--text)'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent'
+              e.currentTarget.style.color = 'var(--text-dim)'
+            }}
+          >
+            <span style={{ width: 18, textAlign: 'center', opacity: 0.9 }}>✦</span>
+            {!collapsed && 'Interactive Guide'}
+          </a>
         </nav>
 
         <div style={{ marginTop: 'auto', padding: collapsed ? 0 : '0 6px', textAlign: collapsed ? 'center' : 'left' }}>

@@ -11,14 +11,14 @@ much as everywhere else in this project. Run as `python -m server.main`
 from the project root (or via uvicorn server.main:app).
 """
 
-import sqlite3
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from supabase import Client
 
 import config
-from journal.store import get_all_trades, get_open_trades, get_trade_events
+from journal.store import connect, get_all_trades, get_open_trades, get_trade_events
 from pipeline import compute_r_multiple
 from server.deps import get_db, snapshot_cache
 from server.serializers import (
@@ -28,6 +28,7 @@ from server.serializers import (
     serialize_ticker_snapshot,
 )
 from signals.explain import GlossaryTracker
+from userdata.store import ensure_schema
 
 from server import errors
 from server.routers import ALL as V1_ROUTERS
@@ -36,6 +37,15 @@ FRONTEND_DIST = Path(__file__).parent.parent / "dashboard" / "frontend" / "dist"
 
 app = FastAPI(title="TraderPilot AI", docs_url=None, redoc_url=None, openapi_url=None)
 errors.register(app)
+
+
+@app.on_event("startup")
+def _seed_supabase() -> None:
+    """One-time seed (Default/Favorites watchlists + config.WATCHLIST) --
+    cheap and idempotent, but there's no reason to pay a Supabase round trip
+    for it on every request the way the old per-request ensure_schema() did
+    against local sqlite."""
+    ensure_schema(connect())
 
 
 @app.middleware("http")
@@ -66,7 +76,7 @@ def api_watchlist():
 
 
 @app.get("/api/snapshot/{ticker}")
-def api_snapshot(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
+def api_snapshot(ticker: str, conn: Client = Depends(get_db)):
     if ticker == config.INDEX_TICKER:
         return serialize_index_snapshot(snapshot_cache.get_index_snapshot(ticker))
 
@@ -79,7 +89,7 @@ def api_snapshot(ticker: str, conn: sqlite3.Connection = Depends(get_db)):
 
 
 @app.get("/api/candles/{ticker}")
-def api_candles(ticker: str, sessions: int = 1, conn: sqlite3.Connection = Depends(get_db)):
+def api_candles(ticker: str, sessions: int = 1, conn: Client = Depends(get_db)):
     if ticker == config.INDEX_TICKER:
         snap = snapshot_cache.get_index_snapshot(ticker)
     else:
@@ -110,13 +120,13 @@ def api_candles(ticker: str, sessions: int = 1, conn: sqlite3.Connection = Depen
 
 
 @app.get("/api/journal/open")
-def api_journal_open(conn: sqlite3.Connection = Depends(get_db)):
+def api_journal_open(conn: Client = Depends(get_db)):
     trades = get_open_trades(conn)
     return [{**t, "events": get_trade_events(conn, t["id"])} for t in trades]
 
 
 @app.get("/api/journal/history")
-def api_journal_history(conn: sqlite3.Connection = Depends(get_db)):
+def api_journal_history(conn: Client = Depends(get_db)):
     closed = [t for t in get_all_trades(conn) if t["status"] != "OPEN"]
     return [{**t, "r_multiple": compute_r_multiple(t)} for t in closed]
 
